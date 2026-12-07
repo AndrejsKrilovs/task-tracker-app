@@ -1,14 +1,12 @@
 
 package krilovs.andrejs.app.mapper;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.mapper.task.TaskStatusDeserializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -29,8 +27,8 @@ class TaskStatusDeserializerTest {
   }
 
   @Test
-  void shouldDeserializeValidStatus() throws IOException {
-    when(jsonParser.getText()).thenReturn("in_development");
+  void shouldDeserializeValidStatus() {
+    when(jsonParser.getString()).thenReturn("in_development");
 
     TaskStatus result = deserializer.deserialize(jsonParser, context);
 
@@ -38,8 +36,8 @@ class TaskStatusDeserializerTest {
   }
 
   @Test
-  void shouldReturnNullForEmptyString() throws IOException {
-    when(jsonParser.getText()).thenReturn("");
+  void shouldReturnNullForEmptyString() {
+    when(jsonParser.getString()).thenReturn("");
 
     TaskStatus result = deserializer.deserialize(jsonParser, context);
 
@@ -47,8 +45,8 @@ class TaskStatusDeserializerTest {
   }
 
   @Test
-  void shouldReturnNullForNullInput() throws IOException {
-    when(jsonParser.getText()).thenReturn(null);
+  void shouldReturnNullForNullInput() {
+    when(jsonParser.getString()).thenReturn(null);
 
     TaskStatus result = deserializer.deserialize(jsonParser, context);
 
@@ -56,8 +54,8 @@ class TaskStatusDeserializerTest {
   }
 
   @Test
-  void shouldReturnNullForInvalidValue() throws IOException {
-    when(jsonParser.getText()).thenReturn("invalid_status");
+  void shouldReturnNullForInvalidValue() {
+    when(jsonParser.getString()).thenReturn("invalid_status");
 
     TaskStatus result = deserializer.deserialize(jsonParser, context);
 

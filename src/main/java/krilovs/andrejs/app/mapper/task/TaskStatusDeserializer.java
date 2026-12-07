@@ -1,16 +1,14 @@
 package krilovs.andrejs.app.mapper.task;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
 import krilovs.andrejs.app.entity.TaskStatus;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
 
-import java.io.IOException;
-
-public class TaskStatusDeserializer extends JsonDeserializer<TaskStatus> {
+public class TaskStatusDeserializer extends ValueDeserializer<TaskStatus> {
   @Override
-  public TaskStatus deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-    String value = jsonParser.getText();
+  public TaskStatus deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+    String value = jsonParser.getString();
     if (value == null || value.trim().isEmpty()) {
       return null;
     }

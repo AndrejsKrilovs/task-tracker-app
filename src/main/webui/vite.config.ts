@@ -8,7 +8,7 @@ export default defineConfig({
   base: '/',
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src')
+      '@': path.resolve(import.meta.dirname, 'src')
     },
     extensions: ['.vue', '.ts']
   },
@@ -17,7 +17,6 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false,
-    minify: 'esbuild',
     cssCodeSplit: true,
     emptyOutDir: true
   }

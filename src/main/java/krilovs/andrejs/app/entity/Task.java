@@ -44,7 +44,7 @@ public class Task {
   @Column(name = "tt_created")
   LocalDateTime createdAt;
 
-  @Column(name = "tt_modified")
+  @Column(name = "tt_modified", insertable = false)
   LocalDateTime modifiedAt;
 
   @JoinColumn(name = "tt_user_id")

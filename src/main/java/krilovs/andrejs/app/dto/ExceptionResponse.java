@@ -1,7 +1,10 @@
 package krilovs.andrejs.app.dto;
 
 import jakarta.ws.rs.core.Response;
+import krilovs.andrejs.app.mapper.exception.StatusNameSerializer;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.time.LocalDateTime;
 
@@ -17,6 +20,7 @@ public record ExceptionResponse(
       "UNAUTHORIZED"
     }
   )
+  @JsonSerialize(using = StatusNameSerializer.class)
   Response.Status status,
 
   @Schema(
