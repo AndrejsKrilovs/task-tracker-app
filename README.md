@@ -11,60 +11,48 @@ Java Framework.
 
 ## 🚀 Getting Started
 
-🛠️ Before running `start-app`, configure a `.env` file in the project root with the following variables:
+🛠️ Create a `.env` file in the project root:
 
 ```
 DATASOURCE_USERNAME=<your imagine user>
 DATASOURCE_PASSWORD=<your imagine password>
 ```
 
-Now you can start the entire app with one command — no manual DB or server setup needed!
-
-### ▶️ Windows
+Start PostgreSQL and the app:
 
 ```
-start-app.bat
+docker compose --env-file .env -f docker/docker-compose.yaml up -d
+./gradlew quarkusDev
 ```
 
-### ▶️ Linux / macOS
+Stop the database:
 
 ```
-chmod +x start-app.sh stop-app.sh
-./start-app.sh
+docker compose --env-file .env -f docker/docker-compose.yaml down
 ```
 
-✅ This will:
+### ⚙️ Profiles
 
-- Pull application from [docker-hub](https://hub.docker.com/r/andrejskrilovs/task-tracker-app)
-- Run PostgreSQL + App containers using Docker Compose
-- Apply DB migrations via Liquibase
+Configured in `src/main/resources/application.properties`.
+
+| Profile | How to run                                | DB schema | Swagger | SQL / DEBUG logs |
+|---------|-------------------------------------------|-----------|---------|------------------|
+| dev     | `./gradlew quarkusDev`                    | `dev`     | on      | on               |
+| stage   | `java -Dquarkus.profile=stage -jar ...`   | `stage`   | on      | off              |
+| prod    | `java -jar ...` (default for built app)   | `prod`    | off     | off              |
+
+Environment variables: `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `DB_SCHEMA`, `CORS_ORIGINS`
+(required for `prod`, optional for `dev`/`stage`).
 
 ---
 
 ## 🔍 Available Endpoints
 
-| Feature        | URL                                                                                             |
-|----------------|-------------------------------------------------------------------------------------------------|
-| 🌐 App         | [http://localhost:8080/](http://localhost:8080)                                                 |
-| 🔐 Login Page  | [http://localhost:8080/quinoa/login](http://localhost:8080/quinoa/login)                        |
-| 📘 Swagger     | [http://localhost:8080/swagger-ui/](http://localhost:8080/swagger-ui)                           |
-| 🛠️ DB console | [http://localhost:8888/](http://localhost:8888) (see credentials in docker/docker-compose.yaml) |
-
----
-
-## 🛑 Stop the App
-
-### Windows
-
-```
-stop-app.bat
-```
-
-### Linux / macOS
-
-```
-./stop-app.sh
-```
+| Feature       | URL                                                                      |
+|---------------|--------------------------------------------------------------------------|
+| 🌐 App        | [http://localhost:8080/](http://localhost:8080)                          |
+| 🔐 Login Page | [http://localhost:8080/quinoa/login](http://localhost:8080/quinoa/login) |
+| 📘 Swagger    | [http://localhost:8080/swagger-ui/](http://localhost:8080/swagger-ui)    |
 
 ---
 

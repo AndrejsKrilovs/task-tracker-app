@@ -17,19 +17,6 @@ services:
     ports:
       - "5432:5432"
 
-  pgAdmin:
-    image: dpage/pgadmin4:9.13
-    container_name: pg_adm_container
-    restart: always
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${DATASOURCE_USERNAME}@some.email
-      PGADMIN_DEFAULT_PASSWORD: ${DATASOURCE_PASSWORD}
-    ports:
-      - "8888:80"
-    depends_on:
-      db:
-        condition: service_healthy
-
 #  task-tracker-app:
 #    build:
 #      context: ..
