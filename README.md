@@ -44,6 +44,43 @@ Configured in `src/main/resources/application.properties`.
 Environment variables: `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `DB_SCHEMA`, `CORS_ORIGINS`
 (required for `prod`, optional for `dev`/`stage`).
 
+### 🔑 JWT keys (not in git)
+
+The private signing key is no longer tracked. Generate a pair and point the app at it:
+
+```
+scripts/generate-jwt-keys.sh
+export JWT_SIGN_KEY_LOCATION=file:$PWD/.keys/privateKey.pem
+export JWT_VERIFY_KEY_LOCATION=file:$PWD/.keys/publicKey.pem
+```
+
+The local dev pair in `src/main/resources` (private key gitignored) was regenerated; the old key is **compromised**
+(still in git history) and must not be used anywhere. In stage/prod mount a separate private key as a secret and set the
+same variables. The tokens carry `upn`, `groups` (role), `given_name`, `family_name`, `email` and `task_statuses`
+(task statuses the role can work with). Claims are signed, not encrypted.
+
+### 👥 Roles
+
+Nobody picks a role at registration: new users get `UNKNOWN` and have no access to tasks. A `PRODUCT_OWNER` assigns
+roles (`GET /users`, `PUT /users/{username}/role`) and cannot change their own. To create the first product owner set
+`BOOTSTRAP_PRODUCT_OWNER=<username>` and register that username.
+
+### 🧪 Tests
+
+Integration tests run on in-memory H2 (schema `test`, its own changelog in `src/test/resources/db`), no Docker needed:
+`./gradlew test`. Test settings live in `src/test/resources/application.properties` (`%test.` overrides).
+The test key pair in `src/test/resources` is test-only and is the only key pair kept in git.
+
+### 🗄️ Database schema
+
+Migrations use the changelog parameter `${schema}` (`DB_SCHEMA`; defaults: `dev`, `stage`, `prod` per profile), so each
+environment gets only its own schema. Liquibase bookkeeping tables live in `public`.
+
+### 🩺 Health and metrics
+
+`/q/health` (liveness, readiness, datasource) and `/q/metrics` (Prometheus). In `prod` they are served on the
+management port `9000`.
+
 ---
 
 ## 🔍 Available Endpoints
