@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import krilovs.andrejs.app.entity.UserRole;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(description = "User registration request. Request to register in our system")
@@ -42,21 +41,6 @@ public record UserRegistrationRequest(
     defaultValue = "some@test.email",
     description = "Represents user email"
   )
-  String email,
-
-  @NotNull(message = "User role is required")
-  @Schema(
-    title = "User role",
-    anyOf = UserRole.class,
-    description = "Shows registered user role",
-    enumeration = {
-      "PRODUCT_OWNER",
-      "BUSINESS_ANALYST",
-      "SCRUM_MASTER",
-      "SOFTWARE_DEVELOPER",
-      "QA_SPECIALIST"
-    }
-  )
-  UserRole role
+  String email
 ) {
 }

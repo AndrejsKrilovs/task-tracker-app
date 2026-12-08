@@ -5,6 +5,8 @@ import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -14,10 +16,8 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.SecurityContext;
 import krilovs.andrejs.app.dto.AvailableUserResponse;
 import krilovs.andrejs.app.dto.CreateUpdateTaskRequest;
 import krilovs.andrejs.app.dto.ExceptionResponse;
@@ -64,9 +64,9 @@ public class TaskFacade {
     @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to create task")
   })
   public Response createTask(@Valid CreateUpdateTaskRequest request) {
-    log.info("Requested to create new task '{}'", request);
+    log.info("Requested to create new task");
     TaskResponse result = executor.run(CreateCommand.class, request);
-    log.info("Successfully created task '{}' with status '{}'", result, Response.Status.CREATED);
+    log.info("Successfully created task '{}' with status '{}'", result.id(), Response.Status.CREATED);
     return Response.status(Response.Status.CREATED).entity(result).build();
   }
 
@@ -79,13 +79,10 @@ public class TaskFacade {
       content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskStatusResponse.class))),
     @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to show task statuses")
   })
-  public Response showUserAvailableTaskStatuses(@Context SecurityContext securityContext) {
-    log.info("Requested to show task statuses based on user '{}' role", securityContext.getUserPrincipal().getName());
+  public Response showUserAvailableTaskStatuses() {
+    log.info("Requested to show task statuses based on user role");
     TaskStatusResponse response = executor.run(ShowUserAvailableTaskStatusesCommand.class, null);
-    log.info(
-      "Successfully showed available task statuses for user '{}' with response status '{}'",
-      securityContext.getUserPrincipal().getName(), Response.Status.OK
-    );
+    log.info("Successfully showed available task statuses with response status '{}'", Response.Status.OK);
     return Response.ok(response).build();
   }
 
@@ -102,8 +99,11 @@ public class TaskFacade {
     @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to show tasks")
   })
   public Response getUserTasksByStatus(@PathParam("status") TaskStatus status,
-                                       @QueryParam("offset") @DefaultValue("0") int offset,
-                                       @QueryParam("limit") @DefaultValue("6") int limit) {
+                                       @QueryParam("offset") @DefaultValue("0")
+                                       @Min(value = 0, message = "Offset must be 0 or greater") int offset,
+                                       @QueryParam("limit") @DefaultValue("6")
+                                       @Min(value = 1, message = "Limit must be between 1 and 100")
+                                       @Max(value = 100, message = "Limit must be between 1 and 100") int limit) {
     FindTaskByStatusRequest request = new FindTaskByStatusRequest(status, offset, limit);
     log.info("Requested to show tasks for status '{}'", status);
     TaskListResponse response = executor.run(FindCommand.class, request);
@@ -133,20 +133,22 @@ public class TaskFacade {
   }
 
   @PUT
-  @Authenticated
   @Path("/update")
+  @RolesAllowed({"BUSINESS_ANALYST", "PRODUCT_OWNER", "SCRUM_MASTER", "SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
   @Operation(summary = "Update existing task", description = "Updates existing task with provided credentials")
   @APIResponses(value = {
     @APIResponse(responseCode = "202", description = "Task successfully updated",
       content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskResponse.class))),
     @APIResponse(responseCode = "400", description = "Incorrect task credentials",
       content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to update task")
+    @APIResponse(responseCode = "401", description = "Unauthorized user"),
+    @APIResponse(responseCode = "404", description = "Task not found"),
+    @APIResponse(responseCode = "409", description = "Task was modified by someone else (outdated version)")
   })
   public Response updateTask(@Valid CreateUpdateTaskRequest request) {
-    log.info("Requested to update task '{}'", request);
+    log.info("Requested to update task '{}'", request.id());
     TaskResponse result = executor.run(UpdateCommand.class, request);
-    log.info("Successfully update task '{}' with status '{}'", result, Response.Status.ACCEPTED);
+    log.info("Successfully updated task '{}' with status '{}'", result.id(), Response.Status.ACCEPTED);
     return Response.status(Response.Status.ACCEPTED).entity(result).build();
   }
 

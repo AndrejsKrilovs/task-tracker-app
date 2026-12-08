@@ -28,15 +28,19 @@ public class LoginCommand implements ServiceCommand<UserLoginRequest, UserRespon
   @Override
   public UserResponse execute(UserLoginRequest input) {
     Optional<User> userFromDatabase = userRepository.findUserByUsername(input.username());
-    String hashedPassword = userFromDatabase.map(User::getPassword).orElse("");
 
     log.info("Verifying password");
-    if (userFromDatabase.isPresent() && passwordService.verifyPassword(input.password(), hashedPassword)) {
-      log.info("User logged successfully");
-      return userMapper.toDto(userFromDatabase.get());
+    if (userFromDatabase.isPresent()) {
+      if (passwordService.verifyPassword(input.password(), userFromDatabase.get().getPassword())) {
+        log.info("User logged successfully");
+        return userMapper.toDto(userFromDatabase.get());
+      }
+    } else {
+      // Still run bcrypt so response time does not reveal which logins exist
+      passwordService.verifyAgainstDummy(input.password());
     }
 
     log.error("User not exist. Please check credentials");
-    throw new UserException("User not exist. Please check credentials");
+    throw new InvalidCredentialsException("User not exist. Please check credentials");
   }
 }

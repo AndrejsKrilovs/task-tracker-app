@@ -27,7 +27,7 @@ public interface UserMapper {
   @Mapping(target = "password", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "lastVisitAt", ignore = true)
-  @Mapping(target = "role", source = "role", qualifiedByName = "mapRole")
+  @Mapping(target = "role", ignore = true)
   User toEntity(UserRegistrationRequest request);
 
   @Mapping(target = "tasks", ignore = true)
@@ -35,7 +35,7 @@ public interface UserMapper {
   @Mapping(target = "password", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "lastVisitAt", ignore = true)
-  @Mapping(target = "role", source = "role", qualifiedByName = "mapRole")
+  @Mapping(target = "role", ignore = true)
   User toEntity(UserProfileRequest request);
 
   @Named("mapRole")

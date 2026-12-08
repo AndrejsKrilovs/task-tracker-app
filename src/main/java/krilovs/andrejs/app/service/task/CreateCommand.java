@@ -31,7 +31,7 @@ public class CreateCommand implements ServiceCommand<CreateUpdateTaskRequest, Ta
     taskEntity.setCreatedAt(LocalDateTime.now());
     taskRepository.persistTask(taskEntity);
 
-    log.info("Task '{}' created successfully", taskEntity.getTitle());
+    log.info("Task '{}' created successfully", taskEntity.getId());
     return taskMapper.toDto(taskEntity);
   }
 }

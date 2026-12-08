@@ -20,7 +20,7 @@ public class LogoutCommand implements ServiceCommand<String, Void> {
       return null;
     }
 
-    log.error("Last visit date not updated. User '{}' is not active.", user);
+    log.error("Last visit date not updated. User is not active.");
     throw new UserUnauthorizedException("Last visit date not updated. User '%s' is not active.".formatted(user));
   }
 }

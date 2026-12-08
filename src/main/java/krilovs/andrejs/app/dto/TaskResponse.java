@@ -74,6 +74,12 @@ public record TaskResponse(
     description = "Username whom assigned the task",
     defaultValue = "john.doe"
   )
-  String assignTo
+  String assignTo,
+
+  @Schema(
+    title = "Version",
+    description = "Optimistic lock version. Send it back unchanged when updating the task"
+  )
+  Long version
 
 ) {}

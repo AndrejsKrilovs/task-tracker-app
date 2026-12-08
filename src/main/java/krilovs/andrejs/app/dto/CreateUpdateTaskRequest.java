@@ -66,5 +66,15 @@ public record CreateUpdateTaskRequest (
     description = "User whom assigned task",
     defaultValue = "username"
   )
-  String assignTo
-) {}
+  String assignTo,
+
+  @Schema(
+    title = "Version",
+    description = "Version of the task the client edited (from TaskResponse). Update is rejected with 409 if it is outdated"
+  )
+  Long version
+) {
+  public CreateUpdateTaskRequest(Long id, String title, String description, TaskStatus status, String user, String assignTo) {
+    this(id, title, description, status, user, assignTo, null);
+  }
+}

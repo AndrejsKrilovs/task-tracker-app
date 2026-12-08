@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Version;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -46,6 +47,11 @@ public class Task {
 
   @Column(name = "tt_modified", insertable = false)
   LocalDateTime modifiedAt;
+
+  // Optimistic locking: concurrent updates of the same task fail instead of silently overwriting each other
+  @Version
+  @Column(name = "tt_version")
+  Long version;
 
   @JoinColumn(name = "tt_user_id")
   @ManyToOne(fetch = FetchType.LAZY)

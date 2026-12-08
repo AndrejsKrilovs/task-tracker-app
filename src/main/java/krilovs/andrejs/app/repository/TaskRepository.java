@@ -9,6 +9,7 @@ import krilovs.andrejs.app.entity.User;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @RequestScoped
@@ -21,33 +22,40 @@ public class TaskRepository {
     taskEntity.setUser(toUserReference(taskEntity.getUser()));
     taskEntity.setAssignedTo(toUserReference(taskEntity.getAssignedTo()));
     entityManager.persist(taskEntity);
-    log.info("Persisted task '{}' into database", taskEntity.getTitle());
+    log.info("Persisted task '{}' into database", taskEntity.getId());
   }
 
-  public void updateTask(Task taskEntity) {
-    var task = entityManager.find(Task.class, taskEntity.getId());
-    if (task == null) {
-      log.warn("Task with id '{}' not found, nothing to update", taskEntity.getId());
-      return;
-    }
+  public Optional<Task> findTaskById(Long id) {
+    return id == null ? Optional.empty() : Optional.ofNullable(entityManager.find(Task.class, id));
+  }
 
-    // Managed entity: changes are flushed by dirty checking on transaction commit
-    if (isNotBlank(taskEntity.getTitle())) {
-      task.setTitle(taskEntity.getTitle());
-    }
-    if (isNotBlank(taskEntity.getDescription())) {
-      task.setDescription(taskEntity.getDescription());
-    }
-    if (taskEntity.getStatus() != null && taskEntity.getStatus() != TaskStatus.UNKNOWN) {
-      task.setStatus(taskEntity.getStatus());
-    }
-    // null username = assignee not provided (keep as is), blank = explicitly unassigned
-    if (taskEntity.getAssignedTo() != null && taskEntity.getAssignedTo().getUsername() != null) {
-      task.setAssignedTo(toUserReference(taskEntity.getAssignedTo()));
-    }
-    // Task.user is the author and is never changed on update
-    task.setModifiedAt(taskEntity.getModifiedAt());
-    log.info("Updated task to {} into database", task);
+  /**
+   * One UPDATE, no prior SELECT. Title, description and assignee are replaced (null clears description/assignee),
+   * status is kept when not provided, version is bumped by hand and must match.
+   *
+   * @return updated rows: 0 when the task does not exist or the version is outdated
+   */
+  public int updateTask(TaskUpdate update) {
+    var assignee = isNotBlank(update.assignTo()) ? entityManager.getReference(User.class, update.assignTo()) : null;
+
+    return entityManager.createStatement("""
+        update Task t set
+          t.title = :title,
+          t.description = :description,
+          t.status = coalesce(:status, t.status),
+          t.assignedTo = :assignee,
+          t.modifiedAt = :modifiedAt,
+          t.version = t.version + 1
+        where t.id = :id and t.version = :version
+        """)
+      .setParameter("title", update.title())
+      .setParameter("description", update.description())
+      .setParameter("status", update.status())
+      .setParameter("assignee", assignee)
+      .setParameter("modifiedAt", update.modifiedAt())
+      .setParameter("id", update.id())
+      .setParameter("version", update.version())
+      .execute();
   }
 
   public List<Task> findTasksByStatus(TaskStatus status, int offset, int limit) {

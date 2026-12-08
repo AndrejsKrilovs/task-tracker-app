@@ -14,6 +14,7 @@ public interface TaskMapper {
 
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "modifiedAt", ignore = true)
+  @Mapping(target = "version", ignore = true)
   @Mapping(target = "user.username", source = "user")
   @Mapping(target = "assignedTo.username", source = "assignTo")
   Task toEntity(CreateUpdateTaskRequest request);

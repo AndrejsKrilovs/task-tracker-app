@@ -31,18 +31,18 @@ public class RestRequestFilter implements ContainerRequestFilter, ContainerRespo
     MDC.put("method", requestContext.getMethod());
     MDC.put("path", requestContext.getUriInfo().getPath());
 
-    log.info("Incoming request: [{} {}], Headers: {}",
+    log.info("Incoming request: [{} {}]",
       requestContext.getMethod(),
-      requestContext.getUriInfo().getPath(),
-      requestContext.getHeaders()
+      requestContext.getUriInfo().getPath()
     );
   }
 
   @Override
   public void filter(ContainerRequestContext requestContext, ContainerResponseContext responseContext) {
-    log.info("Outgoing response: status={}, headers={}",
-      responseContext.getStatus(),
-      responseContext.getHeaders()
+    log.info("Outgoing response: [{} {}] status={}",
+      requestContext.getMethod(),
+      requestContext.getUriInfo().getPath(),
+      responseContext.getStatus()
     );
 
     MDC.clear();

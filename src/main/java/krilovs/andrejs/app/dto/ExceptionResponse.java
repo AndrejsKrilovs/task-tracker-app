@@ -16,8 +16,11 @@ public record ExceptionResponse(
     description = "Error status",
     enumeration = {
       "BAD_REQUEST",
+      "UNAUTHORIZED",
+      "FORBIDDEN",
+      "NOT_FOUND",
       "CONFLICT",
-      "UNAUTHORIZED"
+      "TOO_MANY_REQUESTS"
     }
   )
   @JsonSerialize(using = StatusNameSerializer.class)

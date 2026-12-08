@@ -22,7 +22,7 @@ public class UserRepository {
   EntityManager entityManager;
 
   public Optional<User> findUserByUsername(String username) {
-    log.info("Finding if user '{}' exists", username);
+    log.debug("Looking up user by username");
 
     var cb = entityManager.getCriteriaBuilder();
     var query = cb.createQuery(User.class);
@@ -40,41 +40,48 @@ public class UserRepository {
 
   public void persistUser(User userEntity) {
     entityManager.persist(userEntity);
-    log.info("Persisted user '{}' into database", userEntity.getUsername());
+    entityManager.flush();
+    log.info("Persisted new user into database");
   }
 
   public Integer updateUserLastVisitForUser(String username) {
-    log.info("Updating last visit date for user '{}'", username);
-    var user = entityManager.find(User.class, username);
-    if (user == null) {
-      return 0;
-    }
-
-    user.setLastVisitAt(LocalDateTime.now());
-    return 1;
+    log.debug("Updating last visit date");
+    return entityManager
+      .createStatement("update User u set u.lastVisitAt = :now where u.username = :username")
+      .setParameter("now", LocalDateTime.now())
+      .setParameter("username", username)
+      .execute();
   }
 
-  public void updateUserProfile(User userEntity, UserProfileRequest request) {
-    if (isNotBlank(request.email())) {
-      userEntity.setEmail(request.email());
-    }
-    if (request.role() != null && request.role() != UserRole.UNKNOWN) {
-      userEntity.setRole(request.role());
-    }
-    if (isNotBlank(request.name()) || isNotBlank(request.surname())) {
-      var profile = Objects.requireNonNullElseGet(userEntity.getProfile(), () -> {
-        var created = new Profile();
-        created.setUser(userEntity);
-        userEntity.setProfile(created);
-        return created;
-      });
+  public int updateUser(String username, String email, String hashedPassword) {
+    return entityManager.createStatement("""
+        update User u set
+          u.email = coalesce(:email, u.email),
+          u.password = coalesce(:password, u.password)
+        where u.username = :username
+        """)
+      .setParameter("email", email)
+      .setParameter("password", hashedPassword)
+      .setParameter("username", username)
+      .execute();
+  }
 
-      if (isNotBlank(request.name())) {
-        profile.setName(request.name());
-      }
-      if (isNotBlank(request.surname())) {
-        profile.setSurname(request.surname());
-      }
+  /**
+   * Replaces name and surname: UPDATE first, INSERT only when the user has no profile row yet.
+   */
+  public void saveProfile(String username, String name, String surname) {
+    int updated = entityManager
+      .createStatement("update Profile p set p.name = :name, p.surname = :surname where p.username = :username")
+      .setParameter("name", name)
+      .setParameter("surname", surname)
+      .setParameter("username", username)
+      .execute();
+    if (updated == 0) {
+      var profile = new Profile();
+      profile.setUser(entityManager.getReference(User.class, username));
+      profile.setName(name);
+      profile.setSurname(surname);
+      entityManager.persist(profile);
     }
   }
 
