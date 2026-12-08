@@ -32,8 +32,7 @@ databaseChangeLog:
                         'BUSINESS_ANALYST',
                         'SCRUM_MASTER',
                         'SOFTWARE_DEVELOPER',
-                        'QA_SPECIALIST',
-                        'UNKNOWN'
+                        'QA_SPECIALIST'
                       )
               - column:
                   name: ut_name
@@ -60,11 +59,3 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_user_version
-        - sql:
-            sql: >
-              ALTER TABLE ${schema}.user_table ADD CONSTRAINT ck_user_role CHECK (ut_role IN (
-                'PRODUCT_OWNER',
-                'BUSINESS_ANALYST',
-                'SCRUM_MASTER',
-                'SOFTWARE_DEVELOPER',
-                'QA_SPECIALIST'))

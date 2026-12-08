@@ -29,6 +29,16 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_task_status
+                    checkConstraint: >
+                      tt_status IN (
+                        'READY_FOR_DEVELOPMENT',
+                        'IN_DEVELOPMENT',
+                        'CODE_REVIEW',
+                        'READY_FOR_TEST',
+                        'IN_TESTING',
+                        'REOPEN',
+                        'COMPLETED'
+                      )
               - column:
                   name: tt_created_by
                   type: VARCHAR(30)
@@ -57,11 +67,6 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_task_version
-        - sql:
-            sql: >
-              ALTER TABLE ${schema}.task_table ADD CONSTRAINT ck_task_status CHECK (tt_status IN (
-                'READY_FOR_DEVELOPMENT', 'IN_DEVELOPMENT', 'CODE_REVIEW', 'READY_FOR_TEST',
-                'IN_TESTING', 'REOPEN', 'COMPLETED'))
         - addForeignKeyConstraint:
             constraintName: fk_task_created_by
             baseTableSchemaName: "${schema}"

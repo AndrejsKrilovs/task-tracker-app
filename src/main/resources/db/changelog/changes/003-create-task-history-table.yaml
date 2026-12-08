@@ -41,9 +41,32 @@ databaseChangeLog:
               - column:
                   name: tht_status_from
                   type: VARCHAR(30)
+                  constraints:
+                    checkConstraint: >
+                      tht_status_from IN (
+                        'READY_FOR_DEVELOPMENT',
+                        'IN_DEVELOPMENT',
+                        'CODE_REVIEW',
+                        'READY_FOR_TEST',
+                        'IN_TESTING',
+                        'REOPEN',
+                        'COMPLETED'
+                      )
               - column:
                   name: tht_status_to
                   type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+                    checkConstraint: >
+                      tht_status_to IN (
+                        'READY_FOR_DEVELOPMENT',
+                        'IN_DEVELOPMENT',
+                        'CODE_REVIEW',
+                        'READY_FOR_TEST',
+                        'IN_TESTING',
+                        'REOPEN',
+                        'COMPLETED'
+                      )
               - column:
                   name: tht_created_at
                   type: TIMESTAMP WITH TIME ZONE
@@ -63,16 +86,6 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_history_version
-        - sql:
-            sql: >
-              ALTER TABLE ${schema}.task_history_table ADD CONSTRAINT ck_history_status_from CHECK (tht_status_from IS NULL OR tht_status_from IN (
-                'READY_FOR_DEVELOPMENT', 'IN_DEVELOPMENT', 'CODE_REVIEW', 'READY_FOR_TEST',
-                'IN_TESTING', 'REOPEN', 'COMPLETED'))
-        - sql:
-            sql: >
-              ALTER TABLE ${schema}.task_history_table ADD CONSTRAINT ck_history_status_to CHECK (tht_status_to IS NULL OR tht_status_to IN (
-                'READY_FOR_DEVELOPMENT', 'IN_DEVELOPMENT', 'CODE_REVIEW', 'READY_FOR_TEST',
-                'IN_TESTING', 'REOPEN', 'COMPLETED'))
         - addForeignKeyConstraint:
             constraintName: fk_history_task
             baseTableSchemaName: "${schema}"
