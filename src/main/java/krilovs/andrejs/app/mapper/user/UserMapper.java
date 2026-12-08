@@ -1,0 +1,20 @@
+package krilovs.andrejs.app.mapper.user;
+
+import krilovs.andrejs.app.dto.UserRegistrationRequest;
+import krilovs.andrejs.app.dto.UserResponse;
+import krilovs.andrejs.app.entity.User;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+
+@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA)
+public interface UserMapper {
+  @Mapping(target = "role", ignore = true)
+  @Mapping(target = "version", ignore = true)
+  @Mapping(target = "password", ignore = true)
+  @Mapping(target = "createdAt", ignore = true)
+  @Mapping(target = "updatedAt", ignore = true)
+  User toEntity(UserRegistrationRequest request);
+
+  UserResponse toDto(User user);
+}
