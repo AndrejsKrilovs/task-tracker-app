@@ -7,6 +7,5 @@ public enum TaskStatus {
   READY_FOR_TEST,
   IN_TESTING,
   REOPEN,
-  COMPLETED,
-  UNKNOWN
+  COMPLETED
 }

@@ -1,0 +1,91 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-task-history-table
+      author: Andrejs Krilovs
+      changes:
+        - createTable:
+            schemaName: "${schema}"
+            tableName: task_history_table
+            columns:
+              - column:
+                  name: tht_id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_task_history_table
+              - column:
+                  name: tht_task_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    notNullConstraintName: nn_history_task_id
+              - column:
+                  name: tht_changed_by
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+                    notNullConstraintName: nn_history_changed_by
+              - column:
+                  name: tht_title_from
+                  type: VARCHAR(100)
+              - column:
+                  name: tht_title_to
+                  type: VARCHAR(100)
+              - column:
+                  name: tht_description_from
+                  type: TEXT
+              - column:
+                  name: tht_description_to
+                  type: TEXT
+              - column:
+                  name: tht_status_from
+                  type: VARCHAR(30)
+              - column:
+                  name: tht_status_to
+                  type: VARCHAR(30)
+              - column:
+                  name: tht_created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+                    notNullConstraintName: nn_history_created_at
+              - column:
+                  name: tht_updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+                    notNullConstraintName: nn_history_updated_at
+              - column:
+                  name: tht_version
+                  type: BIGINT
+                  defaultValueNumeric: "0"
+                  constraints:
+                    nullable: false
+                    notNullConstraintName: nn_history_version
+        - sql:
+            sql: >
+              ALTER TABLE ${schema}.task_history_table ADD CONSTRAINT ck_history_status_from CHECK (tht_status_from IS NULL OR tht_status_from IN (
+                'READY_FOR_DEVELOPMENT', 'IN_DEVELOPMENT', 'CODE_REVIEW', 'READY_FOR_TEST',
+                'IN_TESTING', 'REOPEN', 'COMPLETED'))
+        - sql:
+            sql: >
+              ALTER TABLE ${schema}.task_history_table ADD CONSTRAINT ck_history_status_to CHECK (tht_status_to IS NULL OR tht_status_to IN (
+                'READY_FOR_DEVELOPMENT', 'IN_DEVELOPMENT', 'CODE_REVIEW', 'READY_FOR_TEST',
+                'IN_TESTING', 'REOPEN', 'COMPLETED'))
+        - addForeignKeyConstraint:
+            constraintName: fk_history_task
+            baseTableSchemaName: "${schema}"
+            baseTableName: task_history_table
+            baseColumnNames: tht_task_id
+            referencedTableSchemaName: "${schema}"
+            referencedTableName: task_table
+            referencedColumnNames: tt_id
+        - addForeignKeyConstraint:
+            constraintName: fk_history_changed_by
+            baseTableSchemaName: "${schema}"
+            baseTableName: task_history_table
+            baseColumnNames: tht_changed_by
+            referencedTableSchemaName: "${schema}"
+            referencedTableName: user_table
+            referencedColumnNames: ut_username
