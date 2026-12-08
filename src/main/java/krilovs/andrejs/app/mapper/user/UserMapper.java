@@ -19,5 +19,6 @@ public interface UserMapper {
   @Mapping(target = "updatedAt", ignore = true)
   User toEntity(UserRegistrationRequest request);
 
+  @Mapping(target = "lastLoginAt", source = "updatedAt")
   UserResponse toDto(User user);
 }

@@ -1,26 +1,32 @@
 package krilovs.andrejs.app.controller;
 
+import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 import krilovs.andrejs.app.dto.ExceptionResponse;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
+import krilovs.andrejs.app.service.user.CurrentUserCommand;
 import krilovs.andrejs.app.service.user.LoginCommand;
 import krilovs.andrejs.app.service.user.RegistrationCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -85,5 +91,18 @@ public class UserFacade {
       .maxAge(tokenLifespan)
       .build();
     return Response.noContent().cookie(cookie).build();
+  }
+
+  @GET
+  @Authenticated
+  @Path("/me")
+  @Operation(summary = "Current user", description = "Returns the user the auth_token cookie belongs to")
+  @APIResponses(value = {
+    @APIResponse(responseCode = "200", description = "Current user",
+      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
+    @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+  })
+  public UserResponse currentUser(@Context SecurityContext securityContext) {
+    return executor.run(CurrentUserCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
   }
 }
