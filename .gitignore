@@ -47,3 +47,9 @@ nb-configuration.xml
 /src/main/webui/node_modules
 .quinoa
 /src/main/webui/dist
+
+# JWT signing key must never be committed (use JWT_SIGN_KEY_LOCATION / secret mount)
+src/main/resources/privateKey.pem
+src/test/resources/privateKey.pem
+.keys/
+*.local.pem
