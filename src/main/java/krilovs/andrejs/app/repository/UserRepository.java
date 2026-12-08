@@ -3,12 +3,7 @@ package krilovs.andrejs.app.repository;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.CriteriaUpdate;
 import jakarta.persistence.criteria.JoinType;
-import jakarta.persistence.criteria.ParameterExpression;
-import jakarta.persistence.criteria.Root;
 import krilovs.andrejs.app.dto.UserProfileRequest;
 import krilovs.andrejs.app.entity.Profile;
 import krilovs.andrejs.app.entity.User;
@@ -29,11 +24,11 @@ public class UserRepository {
   public Optional<User> findUserByUsername(String username) {
     log.info("Finding if user '{}' exists", username);
 
-    CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-    CriteriaQuery<User> query = cb.createQuery(User.class);
-    Root<User> root = query.from(User.class);
+    var cb = entityManager.getCriteriaBuilder();
+    var query = cb.createQuery(User.class);
+    var root = query.from(User.class);
 
-    ParameterExpression<String> usernameParam = cb.parameter(String.class, "username");
+    var usernameParam = cb.parameter(String.class, "username");
     root.fetch("profile", JoinType.LEFT);
     query.select(root).where(cb.equal(root.get("username"), usernameParam));
 
@@ -49,50 +44,44 @@ public class UserRepository {
   }
 
   public Integer updateUserLastVisitForUser(String username) {
-    CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-    CriteriaUpdate<User> update = cb.createCriteriaUpdate(User.class);
-    Root<User> root = update.from(User.class);
-
-    update.set(root.get("lastVisitAt"), LocalDateTime.now());
-    update.where(cb.equal(root.get("username"), username));
-
     log.info("Updating last visit date for user '{}'", username);
-    return entityManager.createQuery(update).executeUpdate();
+    var user = entityManager.find(User.class, username);
+    if (user == null) {
+      return 0;
+    }
+
+    user.setLastVisitAt(LocalDateTime.now());
+    return 1;
   }
 
   public void updateUserProfile(User userEntity, UserProfileRequest request) {
-    String name = Objects.requireNonNullElse(request.name(), "");
-    String email = Objects.requireNonNullElse(request.email(), "");
-    String surname = Objects.requireNonNullElse(request.surname(), "");
-    UserRole role = Objects.requireNonNullElse(request.role(), UserRole.UNKNOWN);
-
-    if (!email.isBlank()) {
-      userEntity.setEmail(email);
+    if (isNotBlank(request.email())) {
+      userEntity.setEmail(request.email());
     }
-    if (role != UserRole.UNKNOWN) {
-      userEntity.setRole(role);
+    if (request.role() != null && request.role() != UserRole.UNKNOWN) {
+      userEntity.setRole(request.role());
     }
-    if (!name.isBlank() || !surname.isBlank()) {
-      Profile profile = userEntity.getProfile();
-      if (Objects.isNull(profile)) {
-        profile = new Profile();
-        profile.setUser(userEntity);
-        userEntity.setProfile(profile);
-      }
+    if (isNotBlank(request.name()) || isNotBlank(request.surname())) {
+      var profile = Objects.requireNonNullElseGet(userEntity.getProfile(), () -> {
+        var created = new Profile();
+        created.setUser(userEntity);
+        userEntity.setProfile(created);
+        return created;
+      });
 
-      if (!name.isBlank()) {
-        profile.setName(name);
+      if (isNotBlank(request.name())) {
+        profile.setName(request.name());
       }
-      if (!surname.isBlank()) {
-        profile.setSurname(surname);
+      if (isNotBlank(request.surname())) {
+        profile.setSurname(request.surname());
       }
     }
   }
 
   public List<User> findUsersByRole(List<UserRole> roles) {
-    CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-    CriteriaQuery<User> cq = cb.createQuery(User.class);
-    Root<User> root = cq.from(User.class);
+    var cb = entityManager.getCriteriaBuilder();
+    var cq = cb.createQuery(User.class);
+    var root = cq.from(User.class);
     root.fetch("profile", JoinType.LEFT);
 
     if (Objects.nonNull(roles) && !roles.isEmpty()) {
@@ -101,5 +90,9 @@ public class UserRepository {
 
     cq.orderBy(cb.asc(root.get("username")));
     return entityManager.createQuery(cq).getResultList();
+  }
+
+  private static boolean isNotBlank(String value) {
+    return value != null && !value.isBlank();
   }
 }

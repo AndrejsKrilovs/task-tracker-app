@@ -23,7 +23,7 @@ class ShowTaskChangeStatusesTest {
   @BeforeEach
   @Transactional
   void setUp() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
       "username", "hashedPwd", null, UserRole.PRODUCT_OWNER
     );
@@ -52,7 +52,7 @@ class ShowTaskChangeStatusesTest {
   @AfterEach
   @Transactional
   void tearDown() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
   }
 
   @Test
@@ -63,7 +63,7 @@ class ShowTaskChangeStatusesTest {
       .get("/api/v1/task-tracker/tasks/statusesToChange/READY_FOR_DEVELOPMENT")
       .then()
       .statusCode(200)
-      .body("statuses", Matchers.not(Matchers.empty()));;
+      .body("statuses", Matchers.not(Matchers.empty()));
   }
 
   @Test

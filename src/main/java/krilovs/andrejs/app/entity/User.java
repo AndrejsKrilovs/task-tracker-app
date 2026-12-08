@@ -5,7 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
@@ -46,14 +45,15 @@ public class User {
   @Column(name = "ut_last_visit")
   LocalDateTime lastVisitAt;
 
-  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  // Mirrors fk_task_user ON DELETE CASCADE. Tasks are created via TaskRepository, so only REMOVE is cascaded.
+  // Tasks assigned to the user are not owned by it: fk_assign_task_user (ON DELETE SET NULL) is handled by the DB.
+  @OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE)
   List<Task> tasks;
 
   @OneToOne(
     mappedBy = "user",
     orphanRemoval = true,
-    fetch = FetchType.LAZY,
-    cascade = { CascadeType.PERSIST, CascadeType.MERGE }
+    cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE }
   )
   Profile profile;
 }

@@ -26,8 +26,8 @@ class CreateTaskTest {
   @BeforeEach
   @Transactional
   void setUp() {
-    entityManager.createNativeQuery("delete from test.task_table").executeUpdate();
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.task_table").execute();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
       "username", "hashedPwd", null, UserRole.PRODUCT_OWNER
     );
@@ -56,8 +56,8 @@ class CreateTaskTest {
   @AfterEach
   @Transactional
   void tearDown() {
-    entityManager.createNativeQuery("delete from test.task_table").executeUpdate();
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.task_table").execute();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
   }
 
   @Test

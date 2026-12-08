@@ -26,15 +26,15 @@ class UserRegistrationTest {
   @BeforeEach
   @Transactional
   void setUp() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
     String sql = "insert into test.user_table (ut_username, ut_password) values ('username', 'hashedPwd')";
-    entityManager.createNativeQuery(sql).executeUpdate();
+    entityManager.createNativeStatement(sql).execute();
   }
 
   @AfterEach
   @Transactional
   void tearDown() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
   }
 
   @Test

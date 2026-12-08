@@ -14,8 +14,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 @QuarkusTest
 class ShowAvailableTaskStatusesTest {
   @Inject
@@ -25,7 +23,7 @@ class ShowAvailableTaskStatusesTest {
   @BeforeEach
   @Transactional
   void setUp() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
       "username", "hashedPwd", null, UserRole.PRODUCT_OWNER
     );
@@ -54,7 +52,7 @@ class ShowAvailableTaskStatusesTest {
   @AfterEach
   @Transactional
   void tearDown() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
   }
 
   @Test

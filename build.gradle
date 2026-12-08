@@ -36,6 +36,15 @@ dependencies {
     testImplementation 'io.quarkus:quarkus-junit-mockito'
 }
 
+configurations.configureEach {
+    resolutionStrategy {
+        // Quarkus BOM pins pgjdbc 42.7.14 (known CVEs); override until the platform ships a fixed version
+        force 'org.postgresql:postgresql:42.7.15'
+        // CVE-2026-118042 (transitive guava <= 33.7.2-jre, hash flooding in HashBiMap/LinkedHashMultimap); fixed in 33.8.0
+        force 'com.google.guava:guava:33.8.0-jre'
+    }
+}
+
 group 'krilovs.andrejs.app'
 version '7.0'
 

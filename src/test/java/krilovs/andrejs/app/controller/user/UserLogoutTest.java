@@ -26,7 +26,7 @@ class UserLogoutTest {
   @BeforeEach
   @Transactional
   void setUp() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
       "username", "hashedPwd", null, UserRole.SOFTWARE_DEVELOPER
     );
@@ -58,7 +58,7 @@ class UserLogoutTest {
   @AfterEach
   @Transactional
   void tearDown() {
-    entityManager.createNativeQuery("delete from test.user_table").executeUpdate();
+    entityManager.createNativeStatement("delete from test.user_table").execute();
   }
 
   @Test
