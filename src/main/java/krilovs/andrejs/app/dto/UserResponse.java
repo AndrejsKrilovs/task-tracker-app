@@ -28,9 +28,7 @@ public record UserResponse(
   String surname,
 
   @Schema(readOnly = true, title = "Date when user is created", description = "Date when user is created")
-  Instant createdAt,
+  Instant createdAt
 
-  @Schema(readOnly = true, title = "Date when last login", description = "Date when last login")
-  Instant updatedAt
 ) {
 }
