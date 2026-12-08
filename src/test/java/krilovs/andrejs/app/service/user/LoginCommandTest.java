@@ -1,0 +1,62 @@
+package krilovs.andrejs.app.service.user;
+
+import krilovs.andrejs.app.dto.UserLoginRequest;
+import krilovs.andrejs.app.entity.User;
+import krilovs.andrejs.app.repository.UserRepository;
+import krilovs.andrejs.app.service.PasswordService;
+import krilovs.andrejs.app.service.TokenService;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+@ExtendWith(MockitoExtension.class)
+class LoginCommandTest {
+  @InjectMocks
+  LoginCommand loginCommand;
+
+  @Mock
+  UserRepository userRepository;
+
+  @Mock
+  PasswordService passwordService;
+
+  @Mock
+  TokenService tokenService;
+
+  User user;
+
+  UserLoginRequest request;
+
+  @BeforeEach
+  void setUp() {
+    request = new UserLoginRequest("username", "password");
+    user = new User();
+    user.setUsername("username");
+    user.setPassword("hashed");
+  }
+
+  @Test
+  void shouldReturnTokenForValidCredentials() {
+    Mockito.when(userRepository.findByUsername("username")).thenReturn(Optional.of(user));
+    Mockito.when(passwordService.verifyPassword("password", "hashed")).thenReturn(true);
+    Mockito.when(tokenService.generateAuthToken(user)).thenReturn("token");
+
+    Assertions.assertEquals("token", loginCommand.execute(request));
+  }
+
+  @Test
+  void shouldRejectWrongPassword() {
+    Mockito.when(userRepository.findByUsername("username")).thenReturn(Optional.of(user));
+    Mockito.when(passwordService.verifyPassword("password", "hashed")).thenReturn(false);
+
+    Assertions.assertThrows(UserAuthenticationException.class, () -> loginCommand.execute(request));
+    Mockito.verifyNoInteractions(tokenService);
+  }
+}
