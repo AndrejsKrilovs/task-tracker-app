@@ -57,7 +57,7 @@ class FindCommandTest {
       taskEntity.getStatus(),
       taskEntity.getCreatedAt(),
       taskEntity.getModifiedAt(),
-      "test_user", null
+      "test_user", null, 0L
     );
   }
 

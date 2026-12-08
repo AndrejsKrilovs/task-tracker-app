@@ -24,6 +24,7 @@ class UpdateTaskTest {
   EntityManager entityManager;
   String jwtCookie;
   Long createdTaskId;
+  Long createdTaskVersion;
 
   @BeforeEach
   @Transactional
@@ -31,8 +32,7 @@ class UpdateTaskTest {
     entityManager.createNativeStatement("delete from test.task_table").execute();
     entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
-      "username", "hashedPwd", null, UserRole.PRODUCT_OWNER
-    );
+      "username", "hashedPwd", null);
 
     RestAssured.given()
       .contentType(ContentType.JSON)
@@ -52,7 +52,7 @@ class UpdateTaskTest {
       .extract();
 
     jwtCookie = loginResponse.cookie("auth_token");
-    createdTaskId = RestAssured.given()
+    var created = RestAssured.given()
       .contentType(ContentType.JSON)
       .cookie("auth_token", jwtCookie)
       .body(new CreateUpdateTaskRequest(null, "title", "description", null, "username", null))
@@ -61,7 +61,9 @@ class UpdateTaskTest {
       .then()
       .statusCode(201)
       .extract()
-      .body().jsonPath().getLong("id");
+      .body().jsonPath();
+    createdTaskId = created.getLong("id");
+    createdTaskVersion = created.getLong("version");
   }
 
   @AfterEach
@@ -83,7 +85,8 @@ class UpdateTaskTest {
           "Updated description",
           TaskStatus.IN_DEVELOPMENT,
           "username",
-          "username"
+          "username",
+          createdTaskVersion
         )
       )
       .when()
@@ -96,5 +99,31 @@ class UpdateTaskTest {
       .body("status", Matchers.equalTo("IN_DEVELOPMENT"))
       .body("modifiedAt", Matchers.notNullValue(LocalDateTime.class))
       .body("assignTo", Matchers.equalTo("username"));
+  }
+
+  @Test
+  void shouldReturnNotFoundForMissingTask() {
+    RestAssured.given()
+      .contentType(ContentType.JSON)
+      .cookie("auth_token", jwtCookie)
+      .body(new CreateUpdateTaskRequest(987654L, "Updated title", null, null, "username", null, 0L))
+      .when()
+      .put("/api/v1/task-tracker/tasks/update")
+      .then()
+      .statusCode(404)
+      .body("status", Matchers.equalTo("NOT_FOUND"));
+  }
+
+  @Test
+  void shouldReturnConflictForOutdatedVersion() {
+    RestAssured.given()
+      .contentType(ContentType.JSON)
+      .cookie("auth_token", jwtCookie)
+      .body(new CreateUpdateTaskRequest(createdTaskId, "Updated title", null, null, "username", null, 999L))
+      .when()
+      .put("/api/v1/task-tracker/tasks/update")
+      .then()
+      .statusCode(409)
+      .body("status", Matchers.equalTo("CONFLICT"));
   }
 }

@@ -28,8 +28,7 @@ class UserLogoutTest {
   void setUp() {
     entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
-      "username", "hashedPwd", null, UserRole.SOFTWARE_DEVELOPER
-    );
+      "username", "hashedPwd", null);
 
     RestAssured.given()
       .contentType(ContentType.JSON)
@@ -49,7 +48,7 @@ class UserLogoutTest {
       .statusCode(200)
       .header("Set-Cookie", Matchers.containsString("auth_token"))
       .body("username", Matchers.equalTo("username"))
-      .body("role", Matchers.equalTo("SOFTWARE_DEVELOPER"))
+      .body("role", Matchers.equalTo("PRODUCT_OWNER"))
       .extract();
 
     jwtCookie = loginResponse.cookie("auth_token");

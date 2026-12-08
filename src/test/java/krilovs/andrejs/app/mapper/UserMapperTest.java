@@ -103,13 +103,13 @@ class UserMapperTest {
     "username,test@some.email,BUSINESS_ANALYST"
   })
   void shouldMapToUserEntity(String username, String email, String roleStr) {
-    UserRole role = (roleStr == null || roleStr.isBlank()) ? null : UserRole.valueOf(roleStr);
-    UserRegistrationRequest request = new UserRegistrationRequest(username, "Password", email, role);
+    UserRegistrationRequest request = new UserRegistrationRequest(username, "Password", email);
     User entity = userMapper.toEntity(request);
 
     Assertions.assertEquals("username", entity.getUsername());
     Assertions.assertEquals("test@some.email", entity.getEmail());
-    Assertions.assertEquals(role, entity.getRole());
+    // Role is never taken from the request: it is assigned by the registration command
+    Assertions.assertNull(entity.getRole());
   }
 
   @Test
@@ -126,7 +126,7 @@ class UserMapperTest {
 
   @Test
   void shouldMapWithNullRole() {
-    UserProfileRequest request = new UserProfileRequest("", "", "", "", "", null);
+    UserProfileRequest request = new UserProfileRequest("", "", "", "", "");
     Assertions.assertNotNull(userMapper.toEntity(request));
   }
 
@@ -137,7 +137,7 @@ class UserMapperTest {
   })
   void shouldNotMapToUserEntityForUserProfileChange(String username, String email, String roleStr, String name, String surname) {
     UserProfileRequest request = new UserProfileRequest(
-      username, name, surname, null, email, UserRole.valueOf(roleStr)
+      username, name, surname, null, email
     );
 
     User result = userMapper.toEntity(request);

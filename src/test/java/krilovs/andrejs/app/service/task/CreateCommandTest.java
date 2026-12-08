@@ -129,7 +129,8 @@ class CreateCommandTest {
         taskEntity.getCreatedAt(),
         taskEntity.getModifiedAt(),
         userEntity.getUsername(),
-        null
+        null,
+        0L
       )
     );
   }

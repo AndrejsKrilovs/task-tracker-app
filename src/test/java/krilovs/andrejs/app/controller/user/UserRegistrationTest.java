@@ -27,7 +27,7 @@ class UserRegistrationTest {
   @Transactional
   void setUp() {
     entityManager.createNativeStatement("delete from test.user_table").execute();
-    String sql = "insert into test.user_table (ut_username, ut_password) values ('username', 'hashedPwd')";
+    String sql = "insert into test.user_table (ut_username, ut_password, ut_registered) values ('username', 'hashedPwd', now())";
     entityManager.createNativeStatement(sql).execute();
   }
 
@@ -40,8 +40,7 @@ class UserRegistrationTest {
   @Test
   void shouldRegisterNewUserAndReturnCreated() {
     var request = new UserRegistrationRequest(
-      "test-user", "TestPass", "test-user@email.com", UserRole.SOFTWARE_DEVELOPER
-    );
+      "test-user", "TestPass", "test-user@email.com");
 
     RestAssured.given()
       .contentType(ContentType.JSON)
@@ -52,20 +51,19 @@ class UserRegistrationTest {
       .statusCode(201)
       .body("username", Matchers.equalTo("test-user"))
       .body("email", Matchers.equalTo("test-user@email.com"))
-      .body("role", Matchers.equalTo("SOFTWARE_DEVELOPER"))
+      .body("role", Matchers.equalTo("UNKNOWN"))
       .body("createdAt", Matchers.notNullValue());
   }
 
   @Test
   void shouldNotRegisterNewUserAndReturnBadRequest() {
     var request = new UserRegistrationRequest(
-      null, null, null, null
+      null, null, null
     );
 
     Map<String, String> errorMap = Map.of(
       "registerUser.request.username", "Username is required",
-      "registerUser.request.password", "Password is required",
-      "registerUser.request.role", "User role is required"
+      "registerUser.request.password", "Password is required"
     );
 
     RestAssured.given()
@@ -84,8 +82,7 @@ class UserRegistrationTest {
   @Test
   void shouldNotRegisterDuplicateUserAndReturnConflict() {
     var request = new UserRegistrationRequest(
-      "username", "hashedPwd", null, UserRole.SOFTWARE_DEVELOPER
-    );
+      "username", "hashedPwd", null);
 
     RestAssured.given()
       .contentType(ContentType.JSON)

@@ -30,8 +30,7 @@ class UpdateUserProfileTest {
     entityManager.createNativeStatement("delete from test.user_table").execute();
     entityManager.createNativeStatement("delete from test.user_profile_table").execute();
     var user = new UserRegistrationRequest(
-      "username", "hashedPwd", null, UserRole.PRODUCT_OWNER
-    );
+      "username", "hashedPwd", null);
 
     RestAssured
       .given()
@@ -69,8 +68,7 @@ class UpdateUserProfileTest {
       "Name",
       "Surname",
       "hashedPwd",
-      "updated@email.com",
-      UserRole.SOFTWARE_DEVELOPER
+      "updated@email.com"
     );
 
     RestAssured
@@ -84,8 +82,30 @@ class UpdateUserProfileTest {
       .statusCode(202)
       .body("username", Matchers.equalTo("username"))
       .body("email", Matchers.equalTo("updated@email.com"))
-      .body("role", Matchers.equalTo("SOFTWARE_DEVELOPER"))
+      .body("role", Matchers.equalTo("PRODUCT_OWNER"))
       .body("name", Matchers.equalTo("Name"))
       .body("surname", Matchers.equalTo("Surname"));
+  }
+
+  @Test
+  void shouldIgnoreUsernameFromBodyAndUpdateAuthenticatedUser() {
+    var request = new UserProfileRequest(
+      "someoneelse",
+      "Name",
+      "Surname",
+      null,
+      "updated@email.com"
+    );
+
+    RestAssured
+      .given()
+      .contentType(ContentType.JSON)
+      .cookie("auth_token", jwtCookie)
+      .body(request)
+      .when()
+      .put("/profile")
+      .then()
+      .statusCode(202)
+      .body("username", Matchers.equalTo("username"));
   }
 }

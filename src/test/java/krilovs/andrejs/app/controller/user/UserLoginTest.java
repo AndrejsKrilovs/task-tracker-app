@@ -29,8 +29,7 @@ class UserLoginTest {
   void setUp() {
     entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
-      "username", "hashedPwd", null, UserRole.SOFTWARE_DEVELOPER
-    );
+      "username", "hashedPwd", null);
 
     RestAssured.given()
       .contentType(ContentType.JSON)
@@ -59,11 +58,11 @@ class UserLoginTest {
       .statusCode(200)
       .header("Set-Cookie", Matchers.containsString("auth_token"))
       .body("username", Matchers.equalTo("username"))
-      .body("role", Matchers.equalTo("SOFTWARE_DEVELOPER"));
+      .body("role", Matchers.equalTo("PRODUCT_OWNER"));
   }
 
   @Test
-  void shouldNotLoginAndReturnConflict() {
+  void shouldNotLoginAndReturnUnauthorized() {
     var loginRequest = new UserLoginRequest("test-user", "some-pwd");
 
     RestAssured.given()
@@ -71,8 +70,8 @@ class UserLoginTest {
       .body(loginRequest)
       .post("/login")
       .then()
-      .statusCode(409)
-      .body("status", Matchers.equalTo("CONFLICT"))
+      .statusCode(401)
+      .body("status", Matchers.equalTo("UNAUTHORIZED"))
       .body("timestamp", Matchers.notNullValue())
       .body("path", Matchers.equalTo("/api/v1/task-tracker/users/login"))
       .body("message", Matchers.equalTo("User not exist. Please check credentials"));

@@ -2,10 +2,11 @@ package krilovs.andrejs.app.service.user;
 
 import krilovs.andrejs.app.dto.UserProfileRequest;
 import krilovs.andrejs.app.dto.UserResponse;
-import krilovs.andrejs.app.entity.Profile;
-import krilovs.andrejs.app.entity.User;
+import krilovs.andrejs.app.dto.UserPermissions;
+import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.user.UserMapper;
 import krilovs.andrejs.app.repository.UserRepository;
+import krilovs.andrejs.app.service.JwtService;
 import krilovs.andrejs.app.service.PasswordService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,6 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateProfileCommandTest {
@@ -32,75 +32,50 @@ class UpdateProfileCommandTest {
   @Mock
   PasswordService passwordService;
 
+  @Mock
+  JwtService jwtService;
+
   @Test
-  void shouldUpdateProfileWithoutPasswordHashing() {
-    User user = new User();
-    user.setUsername("user");
+  void shouldUpdateWithoutPasswordHashingAndKeepEmailFromToken() {
+    var request = new UserProfileRequest("user", "Name", "Surname", null, "");
+    Mockito.when(userRepository.updateUser("user", null, null)).thenReturn(1);
+    Mockito.when(jwtService.getRole()).thenReturn(UserRole.SCRUM_MASTER);
+    Mockito.when(jwtService.getEmail()).thenReturn("token@test.email");
+    Mockito.when(userMapper.mapRole(UserRole.SCRUM_MASTER)).thenReturn(List.of(UserPermissions.CAN_CREATE_TASK));
 
-    Profile profile = new Profile();
-    profile.setName("Name");
-    profile.setSurname("Surname");
-    user.setProfile(profile);
+    UserResponse response = command.execute(request);
 
-    UserProfileRequest request = Mockito.mock(UserProfileRequest.class);
-    Mockito.when(request.username()).thenReturn("user");
-    Mockito.when(request.password()).thenReturn(null);
-    Mockito.when(userRepository.findUserByUsername("user")).thenReturn(Optional.of(user));
-
-    Mockito.when(userMapper.toDto(Mockito.any())).thenAnswer(invocation -> {
-      User u = invocation.getArgument(0);
-      return new UserResponse(
-        u.getUsername(),
-        u.getEmail(),
-        u.getRole(),
-        u.getCreatedAt(),
-        u.getLastVisitAt(),
-        List.of(),
-        u.getProfile() != null ? u.getProfile().getName() : null,
-        u.getProfile() != null ? u.getProfile().getSurname() : null
-      );
-    });
-
-    UserResponse result = command.execute(request);
-    Assertions.assertNotNull(result);
-    Assertions.assertEquals("Name", result.name());
-    Assertions.assertEquals("Surname", result.surname());
-
+    Assertions.assertEquals("user", response.username());
+    Assertions.assertEquals("token@test.email", response.email());
+    Assertions.assertEquals(UserRole.SCRUM_MASTER, response.role());
+    Assertions.assertEquals("Name", response.name());
+    Assertions.assertEquals("Surname", response.surname());
+    Assertions.assertEquals(List.of(UserPermissions.CAN_CREATE_TASK), response.userPermissions());
     Mockito.verify(passwordService, Mockito.never()).hashPassword(Mockito.any());
-    Mockito.verify(userRepository).updateUserProfile(user, request);
+    Mockito.verify(userRepository).saveProfile("user", "Name", "Surname");
   }
 
   @Test
-  void shouldHashPasswordWhenProvided() {
-    User user = new User();
-    user.setUsername("john");
-
-    UserProfileRequest request = Mockito.mock(UserProfileRequest.class);
-    Mockito.when(request.username()).thenReturn("john");
-    Mockito.when(request.password()).thenReturn("secret");
-    Mockito.when(userRepository.findUserByUsername("john")).thenReturn(Optional.of(user));
+  void shouldHashPasswordAndUseNewEmailWhenProvided() {
+    var request = new UserProfileRequest("john", "Name", "Surname", "secret", "new@test.email");
     Mockito.when(passwordService.hashPassword("secret")).thenReturn("hashed");
-    Mockito.when(userMapper.toDto(Mockito.any())).thenReturn(Mockito.mock(UserResponse.class));
-    command.execute(request);
+    Mockito.when(userRepository.updateUser("john", "new@test.email", "hashed")).thenReturn(1);
+    Mockito.when(jwtService.getRole()).thenReturn(UserRole.PRODUCT_OWNER);
 
-    Assertions.assertEquals("hashed", user.getPassword());
+    UserResponse response = command.execute(request);
+
+    Assertions.assertEquals("new@test.email", response.email());
     Mockito.verify(passwordService).hashPassword("secret");
-    Mockito.verify(userRepository).updateUserProfile(user, request);
+    Mockito.verify(jwtService, Mockito.never()).getEmail();
   }
 
   @Test
-  void shouldThrowExceptionWhenUserNotFound() {
-    UserProfileRequest request = Mockito.mock(UserProfileRequest.class);
-    Mockito.when(request.username()).thenReturn("ghost");
-    Mockito.when(userRepository.findUserByUsername("ghost")).thenReturn(Optional.empty());
+  void shouldThrowWhenUserNotFound() {
+    var request = new UserProfileRequest("ghost", "Name", "Surname", null, null);
+    Mockito.when(userRepository.updateUser("ghost", null, null)).thenReturn(0);
 
-    UserException ex = Assertions.assertThrows(
-      UserException.class,
-      () -> command.execute(request)
-    );
-
+    UserNotFoundException ex = Assertions.assertThrows(UserNotFoundException.class, () -> command.execute(request));
     Assertions.assertTrue(ex.getMessage().contains("ghost"));
-    Mockito.verifyNoInteractions(passwordService);
-    Mockito.verify(userMapper, Mockito.never()).toDto(Mockito.any());
+    Mockito.verify(userRepository, Mockito.never()).saveProfile(Mockito.any(), Mockito.any(), Mockito.any());
   }
 }

@@ -1,5 +1,7 @@
 package krilovs.andrejs.app.service.user;
 
+import jakarta.persistence.PersistenceException;
+import org.hibernate.exception.ConstraintViolationException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -13,6 +15,7 @@ import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.PasswordService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -51,6 +54,8 @@ class RegistrationCommandTest {
       validator = validatorFactory.getValidator();
     }
 
+    registrationCommand.bootstrapProductOwner = Optional.empty();
+
     userEntity = new User();
     userEntity.setUsername("username");
     userEntity.setEmail("some@test.email");
@@ -64,10 +69,8 @@ class RegistrationCommandTest {
     "username,password,some@test.email,SOFTWARE_DEVELOPER"
   })
   void shouldRegisterNewUserSuccessfully(String username, String password, String email, String roleString) {
-    UserRole role = (roleString == null || roleString.isBlank()) ? null : UserRole.valueOf(roleString);
-    UserRegistrationRequest request = new UserRegistrationRequest(username, password, email, role);
+    UserRegistrationRequest request = new UserRegistrationRequest(username, password, email);
 
-    Mockito.when(userRepository.findUserByUsername(Mockito.any())).thenReturn(Optional.empty());
     Mockito.when(userMapper.toEntity(Mockito.any(UserRegistrationRequest.class))).thenReturn(userEntity);
     Mockito.when(passwordService.hashPassword(Mockito.any())).thenReturn("hashedPassword");
     Mockito.when(userMapper.toDto(Mockito.any())).thenAnswer(invocation -> {
@@ -88,7 +91,7 @@ class RegistrationCommandTest {
 
     Assertions.assertEquals("username", response.username());
     Assertions.assertEquals("some@test.email", response.email());
-    Assertions.assertNotNull(response.role());
+    Assertions.assertEquals(UserRole.UNKNOWN, response.role());
     Assertions.assertNotNull(response.createdAt());
     Assertions.assertTrue(response.userPermissions().isEmpty());
 
@@ -96,21 +99,62 @@ class RegistrationCommandTest {
     Assertions.assertEquals("hashedPassword", userEntity.getPassword());
   }
 
-  @ParameterizedTest(name = "username={0}, password={1}, email={2}, role={3}")
-  @CsvSource(value = {
-    "username,password,'',''",
-    "username,password,some@test.email,''",
-    "username,password,some@test.email,SOFTWARE_DEVELOPER"
-  })
-  void shouldThrowExceptionWhenUserAlreadyExists(String username, String password, String email, String roleString) {
-    UserRole role = (roleString == null || roleString.isBlank()) ? null : UserRole.valueOf(roleString);
-    UserRegistrationRequest request = new UserRegistrationRequest(username, password, email, role);
-    Mockito.when(userRepository.findUserByUsername("username")).thenReturn(Optional.of(userEntity));
+  @Test
+  void shouldMakeConfiguredBootstrapUserProductOwner() {
+    registrationCommand.bootstrapProductOwner = Optional.of("username");
+    UserRegistrationRequest request = new UserRegistrationRequest("username", "password", null);
+    Mockito.when(userMapper.toEntity(Mockito.any(UserRegistrationRequest.class))).thenReturn(userEntity);
+    Mockito.when(passwordService.hashPassword(Mockito.any())).thenReturn("hashed");
+
+    registrationCommand.execute(request);
+
+    Assertions.assertEquals(UserRole.PRODUCT_OWNER, userEntity.getRole());
+  }
+
+  @Test
+  void shouldIgnoreBlankBootstrapProductOwner() {
+    registrationCommand.bootstrapProductOwner = Optional.of(" ");
+    UserRegistrationRequest request = new UserRegistrationRequest("username", "password", null);
+    Mockito.when(userMapper.toEntity(Mockito.any(UserRegistrationRequest.class))).thenReturn(userEntity);
+    Mockito.when(passwordService.hashPassword(Mockito.any())).thenReturn("hashed");
+
+    registrationCommand.execute(request);
+
+    Assertions.assertEquals(UserRole.UNKNOWN, userEntity.getRole());
+  }
+
+  @Test
+  void shouldNotPromoteOtherUsersToProductOwner() {
+    registrationCommand.bootstrapProductOwner = Optional.of("someone-else");
+    UserRegistrationRequest request = new UserRegistrationRequest("username", "password", null);
+    Mockito.when(userMapper.toEntity(Mockito.any(UserRegistrationRequest.class))).thenReturn(userEntity);
+    Mockito.when(passwordService.hashPassword(Mockito.any())).thenReturn("hashed");
+
+    registrationCommand.execute(request);
+
+    Assertions.assertEquals(UserRole.UNKNOWN, userEntity.getRole());
+  }
+
+  @Test
+  void shouldThrowUserAlreadyExistsOnConstraintViolation() {
+    UserRegistrationRequest request = new UserRegistrationRequest("username", "password", null);
+    Mockito.when(userMapper.toEntity(request)).thenReturn(userEntity);
+    Mockito.when(passwordService.hashPassword("password")).thenReturn("hashed");
+    Mockito.doThrow(new PersistenceException(new ConstraintViolationException("duplicate key", null, "pk_user")))
+      .when(userRepository).persistUser(userEntity);
 
     UserException ex = Assertions.assertThrows(UserException.class, () -> registrationCommand.execute(request));
     Assertions.assertTrue(ex.getMessage().contains("already exists"));
+  }
 
-    Mockito.verify(userRepository, Mockito.never()).persistUser(Mockito.any(User.class));
+  @Test
+  void shouldRethrowOtherPersistenceErrors() {
+    UserRegistrationRequest request = new UserRegistrationRequest("username", "password", null);
+    Mockito.when(userMapper.toEntity(request)).thenReturn(userEntity);
+    Mockito.when(passwordService.hashPassword("password")).thenReturn("hashed");
+    Mockito.doThrow(new PersistenceException("connection lost")).when(userRepository).persistUser(userEntity);
+
+    Assertions.assertThrows(PersistenceException.class, () -> registrationCommand.execute(request));
   }
 
   @ParameterizedTest
@@ -129,27 +173,25 @@ class RegistrationCommandTest {
 
   static Stream<Arguments> validRequests() {
     UserRegistrationRequest validRequest1 = new UserRegistrationRequest(
-      "username", "pass", null, UserRole.BUSINESS_ANALYST
-    );
+      "username", "pass", null);
     UserRegistrationRequest validRequest2 = new UserRegistrationRequest(
-      "username", "pass", "email@test.com", UserRole.QA_SPECIALIST
-    );
+      "username", "pass", "email@test.com");
 
     return Stream.of(Arguments.of(validRequest1), Arguments.of(validRequest2));
   }
 
   static Stream<Arguments> invalidRequests() {
     UserRegistrationRequest incorrectRequest1 = new UserRegistrationRequest(
-      null, null, null, null
+      null, null, null
     );
     UserRegistrationRequest incorrectRequest2 = new UserRegistrationRequest(
-      "username", null, null, null
+      "username", null, null
     );
     UserRegistrationRequest incorrectRequest3 = new UserRegistrationRequest(
-      null, "pass", null, null
+      null, "pass", null
     );
     UserRegistrationRequest incorrectRequest4 = new UserRegistrationRequest(
-      "username", "pass", "fake_email", null
+      "username", "pass", "fake_email"
     );
 
     return Stream.of(

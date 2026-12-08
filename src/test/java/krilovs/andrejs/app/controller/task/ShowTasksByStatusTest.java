@@ -27,8 +27,7 @@ class ShowTasksByStatusTest {
     entityManager.createNativeStatement("delete from test.task_table").execute();
     entityManager.createNativeStatement("delete from test.user_table").execute();
     var user = new UserRegistrationRequest(
-      "username", "hashedPwd", null, UserRole.PRODUCT_OWNER
-    );
+      "username", "hashedPwd", null);
 
     RestAssured.given()
       .contentType(ContentType.JSON)
