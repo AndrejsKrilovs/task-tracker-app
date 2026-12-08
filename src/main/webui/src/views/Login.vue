@@ -35,51 +35,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import apiClient from '@/api/axios'
+import { login } from '@/api/api'
 import { useUserStore } from '@/assets/store'
+import type { LoginRequest } from '@/assets/types'
+import { useAction } from '@/useAction'
 
-const errorMessage = ref<string | null>(null)
-const fieldErrors = reactive<{ [key: string]: string }>({})
 const router = useRouter()
-const form = reactive({
-  username: null,
-  password: null
-})
+const userStore = useUserStore()
+const { errors: fieldErrors, run } = useAction()
+const errorMessage = computed(() => fieldErrors.value.error)
+const form = reactive<LoginRequest>({ username: '', password: '' })
 
-async function handleLogin() {
-  errorMessage.value = null
-  Object.keys(fieldErrors).forEach(key => delete fieldErrors[key])
-
-  try {
-    const { data } = await apiClient.post('/users/login', {
-      username: form.username,
-      password: form.password
-    })
-
-    const userStore = useUserStore()
-    userStore.setUser(data)
-    userStore.authenticated()
-    router.push('/tasks')
-  }
-  catch (exception: any) {
-    if (exception.response.status === 409) {
-      errorMessage.value = exception.response.data.message
-    }
-
-    if (exception.response.status === 400) {
-      const errorEntries = Object.entries(exception.response.data)
-        .filter(([key, value]) => key.includes('message'))
-        .flatMap(([key, value]) => Object.entries(value))
-
-      errorEntries.forEach(([key, value]) => {
-        if (key.includes('username')) fieldErrors.username = value as string
-        if (key.includes('password')) fieldErrors.password = value as string
-      })
-    }
-  }
-}
+const handleLogin = () =>
+  run(async () => {
+    userStore.setUser(await login(form))
+    await router.push('/tasks')
+  })
 </script>
 
 <style scoped>

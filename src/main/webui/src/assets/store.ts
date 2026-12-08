@@ -1,34 +1,23 @@
-import { User } from './types'
 import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import type { User } from './types'
 
-export const useUserStore = defineStore('user', {
-  state: () => ({
-    user: null as User | null,
-    isAuthenticated: false
-  }),
+export const useUserStore = defineStore(
+  'user',
+  () => {
+    const user = ref<User | null>(null)
+    // вошедший пользователь определяется наличием данных о нём, отдельный флаг не нужен
+    const isAuthenticated = computed(() => user.value !== null)
 
-  actions: {
-    setUser(user: User) {
-      this.user = user
-    },
-
-    authenticated() {
-      this.isAuthenticated = true
-    },
-
-    clearUser() {
-      this.user = null
-      this.isAuthenticated = false
+    const setUser = (value: User) => {
+      user.value = value
     }
-  },
 
-  persist: {
-    enabled: true,
-    strategies: [
-      {
-        storage: sessionStorage,
-        paths: ['user']
-      }
-    ]
-  }
-})
+    const clearUser = () => {
+      user.value = null
+    }
+
+    return { user, isAuthenticated, setUser, clearUser }
+  },
+  { persist: { storage: sessionStorage, pick: ['user'] } },
+)

@@ -1,23 +1,15 @@
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
-import path from 'path'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [vue()],
-  root: '.',
-  base: '/',
   resolve: {
     alias: {
-      '@': path.resolve(import.meta.dirname, 'src')
-    },
-    extensions: ['.vue', '.ts']
+      '@': fileURLToPath(new URL('./src', import.meta.url))
+    }
   },
   build: {
-    target: ['es2020', 'chrome87', 'firefox78', 'safari13', 'edge88'],
-    outDir: 'dist',
-    assetsDir: 'assets',
-    sourcemap: false,
-    cssCodeSplit: true,
-    emptyOutDir: true
+    outDir: 'dist'
   }
 })

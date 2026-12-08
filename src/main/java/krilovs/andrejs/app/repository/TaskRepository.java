@@ -41,14 +41,11 @@ public class TaskRepository {
     if (taskEntity.getStatus() != null && taskEntity.getStatus() != TaskStatus.UNKNOWN) {
       task.setStatus(taskEntity.getStatus());
     }
-    var assignedTo = toUserReference(taskEntity.getAssignedTo());
-    if (assignedTo != null) {
-      task.setAssignedTo(assignedTo);
+    // null username = assignee not provided (keep as is), blank = explicitly unassigned
+    if (taskEntity.getAssignedTo() != null && taskEntity.getAssignedTo().getUsername() != null) {
+      task.setAssignedTo(toUserReference(taskEntity.getAssignedTo()));
     }
-    var owner = toUserReference(taskEntity.getUser());
-    if (owner != null) {
-      task.setUser(owner);
-    }
+    // Task.user is the author and is never changed on update
     task.setModifiedAt(taskEntity.getModifiedAt());
     log.info("Updated task to {} into database", task);
   }

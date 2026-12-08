@@ -2,7 +2,7 @@
   <div class="task-card" @click="openModal">
     <h3>{{ task.title }}</h3>
     <p class="subtitle">
-      <span>Last modified by {{ task.user }}</span><br/>
+      <span>Created by {{ task.user }}</span><br/>
       <span>{{ displayDate }}</span>
     </p>
     <p class="description">{{ task.description }}</p>
@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Task } from '@/assets/types'
+import type { Task } from '@/assets/types'
 
 const props = defineProps<{ task: Task }>()
 const emit = defineEmits<{ open: [Task] }>()
@@ -59,10 +59,4 @@ const openModal = () => {
   text-overflow: ellipsis;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
 </style>

@@ -42,10 +42,10 @@ defineProps<{
 }>()
 
 defineEmits<{
-  create: void
-  logout: void
-  profile: void
-  tasks: void
+  create: []
+  logout: []
+  profile: []
+  tasks: []
 }>()
 
 const language = defineModel<string>('language')

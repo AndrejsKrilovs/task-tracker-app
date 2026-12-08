@@ -41,15 +41,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import HeaderActions from './HeaderActions.vue'
 
 const emit = defineEmits<{
-  create: void
-  logout: void
-  profile: void
-  tasks: void
-  mobileMenu(open: boolean): void
+  create: []
+  logout: []
+  profile: []
+  tasks: []
+  mobileMenu: [open: boolean]
 }>()
 
 defineProps<{
@@ -113,23 +113,6 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.item-select {
-  padding: 0.5rem;
-  border-radius: 8px;
-  border: 1px solid #cbd5e0;
-  background: #f7fafc;
-  font-size: 1rem;
-}
-
-.desktop-only {
-  display: flex;
-  gap: 1rem;
-}
-
-.mobile-only {
-  display: none;
-}
-
 .burger-btn {
   background: none;
   border: none;
@@ -154,13 +137,6 @@ onUnmounted(() => {
 }
 
 @media (max-width: 435px) {
-  .desktop-only {
-    display: none;
-  }
-
-  .mobile-only {
-    display: block;
-  }
 
   .header {
     padding: 0.75rem 1rem;

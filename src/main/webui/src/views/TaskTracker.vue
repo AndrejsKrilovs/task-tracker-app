@@ -16,15 +16,16 @@
     <main class="main-content" :class="{ 'disabled-content': mobileMenuOpen }">
       <template v-if="viewMode === 'tasks'">
         <h1 class="main-title">Task board</h1>
-        <TaskStatusPanel
-          v-if="availableStatuses.length > 0"
-          v-for="status in availableStatuses"
-          :key="status"
-          :status="status"
-          :statusValue="statusDescriptions[status] || status"
-          :modal-open-signal="modalOpenSignal"
-          @openTask="openUpdateTask"
-        />
+        <template v-if="availableStatuses.length > 0">
+          <TaskStatusPanel
+            v-for="status in availableStatuses"
+            :key="status"
+            :status="status"
+            :statusValue="statusDescriptions[status] || status"
+            :modal-open-signal="modalOpenSignal"
+            @openTask="openModal"
+          />
+        </template>
         <p v-else class="subtitle">
           No available tasks show for user with undefined role. <br/>
           Please contact Business analyst, Product owner or Scrum master
@@ -46,40 +47,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import apiClient from '@/api/axios'
-import TaskModal from './TaskModal'
-import TaskStatusPanel from './TaskStatusPanel'
-import UserProfilePanel from './UserProfilePanel'
-import AppHeader from '@/components/AppHeader'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { fetchStatuses, logout as apiLogout } from '@/api/api'
 import { useUserStore } from '@/assets/store'
+import type { Task, TaskStatus } from '@/assets/types'
+import AppHeader from '@/components/AppHeader.vue'
+import TaskModal from './TaskModal.vue'
+import TaskStatusPanel from './TaskStatusPanel.vue'
+import UserProfilePanel from './UserProfilePanel.vue'
 
 const router = useRouter()
+const userStore = useUserStore()
 const language = ref('en')
 const modalOpenSignal = ref(0)
-const userStore = useUserStore()
 const mobileMenuOpen = ref(false)
 const showTaskModal = ref(false)
-const selectedTask = ref<Task | null>(null)
-const availableStatuses = ref<string[]>([])
+const modalTask = ref<Partial<Task>>({})
+const availableStatuses = ref<TaskStatus[]>([])
 const viewMode = ref<'tasks' | 'profile'>('tasks')
-const modalMode = ref<'create' | 'update'>('create')
-const modalTask = computed<Task>(() => selectedTask.value ?? ({} as Task))
 
 const username = computed(() => {
-  const usr = userStore.user
-  return usr
-    ? [usr.name, usr.surname].filter(Boolean).join(' ') || usr.username
-    : 'Guest'
+  const user = userStore.user
+  return user ? [user.name, user.surname].filter(Boolean).join(' ') || user.username : 'Guest'
 })
 
-const canCreateTask = computed(() => {
-  const permissions = userStore.user?.userPermissions
-  return permissions ? permissions.some((item) => item === 'CAN_CREATE_TASK') : false
-})
+const canCreateTask = computed(() => userStore.user?.userPermissions.includes('CAN_CREATE_TASK') ?? false)
 
-const statusDescriptions: Record<string, string> = {
+const statusDescriptions: Partial<Record<TaskStatus, string>> = {
   READY_FOR_DEVELOPMENT: 'Ready for development tasks',
   IN_DEVELOPMENT: 'Tasks in development progress',
   CODE_REVIEW: 'Waiting for code review approve',
@@ -91,46 +86,33 @@ const statusDescriptions: Record<string, string> = {
 
 onMounted(async () => {
   try {
-    const { data } = await apiClient.get('/tasks/statuses')
-    availableStatuses.value = data.statuses.filter((status: string) => status !== 'UNKNOWN')
-  }
-  catch(exception: any) {
-    if (exception.response.status === 403) {
-      availableStatuses.value = []
-    }
+    availableStatuses.value = (await fetchStatuses()).filter((status) => status !== 'UNKNOWN')
+  } catch (error) {
+    availableStatuses.value = []
+    console.error('Failed to load task statuses', error)
   }
 })
 
 const logout = async () => {
-  const response = await apiClient.get('/users/logout')
-  if (response.status === 200) {
-    userStore.clearUser()
-    router.push('/logout')
-  }
+  await apiLogout()
+  userStore.clearUser()
+  await router.push('/logout')
 }
 
-const openCreateFromMobile = () => {
-  mobileMenuOpen.value = false
-  openCreateTask()
-}
-
-const openTasks = () => (viewMode.value = 'tasks')
-const openCreateTask = () => openModal('create', {})
-const openProfile = () => (viewMode.value = 'profile')
-const openUpdateTask = (task: Task) => openModal('update', task)
-
-const openModal = (mode: any, task: Task | null = null) => {
-  modalMode.value = mode
+const openModal = (task: Partial<Task>) => {
+  modalTask.value = task
   modalOpenSignal.value++
-  selectedTask.value = task
   showTaskModal.value = true
 }
 
 const closeModal = () => {
-  selectedTask.value = null
-  modalMode.value = 'create'
+  modalTask.value = {}
   showTaskModal.value = false
 }
+
+const openTasks = () => (viewMode.value = 'tasks')
+const openProfile = () => (viewMode.value = 'profile')
+const openCreateTask = () => openModal({})
 </script>
 
 <style scoped>

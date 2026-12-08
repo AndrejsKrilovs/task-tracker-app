@@ -73,7 +73,7 @@
         :class="{ 'input-error': fieldErrors.role }"
         :disabled="isProfile && !canChangeProfileRole"
       >
-        <option disabled :value="null">Select role</option>
+        <option disabled value="">Select role</option>
         <option
           v-for="(label, value) in roleOptions"
           :key="value"
@@ -106,16 +106,18 @@
 </template>
 
 <script setup lang="ts">
-import apiClient from '@/api/axios'
+import { computed, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { register, updateProfile } from '@/api/api'
 import { useUserStore } from '@/assets/store'
-import { ref, reactive, computed, watch } from 'vue'
+import type { UserRole } from '@/assets/types'
+import { useAction } from '@/useAction'
 
 const props = defineProps<{
   mode: 'register' | 'profile'
 }>()
 
-const roleOptions: Record<string, string> = {
+const roleOptions: Record<Exclude<UserRole, 'UNKNOWN'>, string> = {
   PRODUCT_OWNER: 'Product Owner',
   BUSINESS_ANALYST: 'Business Analyst',
   SCRUM_MASTER: 'Scrum Master',
@@ -125,98 +127,68 @@ const roleOptions: Record<string, string> = {
 
 const router = useRouter()
 const userStore = useUserStore()
-const errorMessage = ref<string | null>(null)
+const { errors: fieldErrors, run } = useAction()
+const errorMessage = computed(() => fieldErrors.value.error)
 const isProfile = computed(() => props.mode === 'profile')
-const fieldErrors = reactive<{ [key: string]: string }>({})
+const canChangeProfileRole = computed(() => userStore.user?.userPermissions.includes('CAN_CHANGE_PROFILE_ROLE') ?? false)
+
 const form = reactive({
-  username: null,
-  name: null,
-  surname: null,
-  email: null,
-  password: null,
-  confirmPassword: null,
-  role: null
+  username: '',
+  name: '',
+  surname: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+  role: '' as UserRole | ''
 })
 
-const canChangeProfileRole = computed(() => {
-  const permissions = userStore.user?.userPermissions
-  return permissions ? permissions.some((item) => item === 'CAN_CHANGE_PROFILE_ROLE') : false
-})
+// Пустые поля не отправляем: бэкенд различает «не передано» и пустую строку
+const orUndefined = (value: string) => value.trim() || undefined
 
 watch(
   () => userStore.user,
   (user) => {
     if (isProfile.value && user) {
       form.username = user.username
-      form.email = user.email
+      form.email = user.email ?? ''
       form.role = user.role
-      form.password = null
-      form.name = user.name ?? null
-      form.surname = user.surname ?? null
+      form.password = ''
+      form.name = user.name ?? ''
+      form.surname = user.surname ?? ''
     }
   },
   { immediate: true }
 )
 
-const onSubmit = async () => {
-  errorMessage.value = null
-  Object.keys(fieldErrors).forEach(key => delete fieldErrors[key])
-
-  if (
-    (!isProfile.value || form.password) &&
-    form.password !== form.confirmPassword
-  ) {
-    fieldErrors.confirmPassword = 'Passwords do not match'
-    return
-  }
-
-  try {
-    const url = isProfile.value
-      ? '/users/profile'
-      : '/users/register'
-
-		const payload: any = {
-      username: form.username,
-      password: form.password,
-      email: form.email,
-      role: form.role,
-      name: form.name,
-      surname: form.surname
+const onSubmit = () =>
+  run(async () => {
+    if ((!isProfile.value || form.password) && form.password !== form.confirmPassword) {
+      fieldErrors.value = { confirmPassword: 'Passwords do not match' }
+      return
     }
 
-		const method = isProfile.value ? 'put' : 'post'
-    const response = await apiClient[method](url, payload)
-    if (response.status === 201) {
-      alert(`User '${response.data.username}' successfully registered`)
-      router.push('/login')
-    }
-    else {
-      userStore.setUser(response.data)
+    const email = orUndefined(form.email)
+    const role = form.role || undefined
+
+    if (isProfile.value) {
+      userStore.setUser(
+        await updateProfile({
+          username: form.username,
+          name: form.name,
+          surname: form.surname,
+          password: orUndefined(form.password),
+          email,
+          role
+        })
+      )
       alert('Profile updated successfully')
-    }
-  }
-  catch (exception: any) {
-    if (exception.response.status === 409) {
-      errorMessage.value = exception.response.data.message
+      return
     }
 
-    if (exception.response.status === 400) {
-      console.log(exception.response.data)
-      const errorEntries = Object.entries(exception.response.data)
-        .filter(([key, value]) => key.includes('message'))
-        .flatMap(([key, value]) => Object.entries(value))
-
-      errorEntries.forEach(([key, value]) => {
-        if (key.includes('username')) fieldErrors.username = value as string
-        if (key.includes('password')) fieldErrors.password = value as string
-        if (key.includes('surname')) fieldErrors.surname = value as string
-        if (key.includes('email')) fieldErrors.email = value as string
-        if (key.includes('.name')) fieldErrors.name = value as string
-        if (key.includes('role')) fieldErrors.role = value as string
-      })
-    }
-  }
-}
+    const user = await register({ username: form.username, password: form.password, email, role })
+    alert(`User '${user.username}' successfully registered`)
+    await router.push('/login')
+  })
 </script>
 
 <style scoped>

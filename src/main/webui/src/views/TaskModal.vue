@@ -20,7 +20,7 @@
           </div>
 
           <div class="form-group">
-            <label for="assignTo">Assign to</label>
+            <label for="assign_to">Assign to</label>
             <select
               id="assign_to"
               v-model="form.assignTo"
@@ -88,139 +88,102 @@
 </template>
 
 <script setup lang="ts">
-import apiClient from '@/api/axios'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { createTask, fetchAvailableUsers, fetchStatusesToChange, updateTask } from '@/api/api'
 import { useUserStore } from '@/assets/store'
-import type { Task, User } from '@/assets/types'
-import { reactive, ref, onMounted, computed, watch } from 'vue'
+import type { Task, TaskRequest, TaskStatus, User } from '@/assets/types'
+import { useAction } from '@/useAction'
 
-const emit = defineEmits<{ cancel: void; submitted: void }>()
+const emit = defineEmits<{ cancel: []; submitted: [] }>()
 const props = defineProps<{ task: Partial<Task> }>()
 
 const userStore = useUserStore()
+const { errors: fieldError, run } = useAction()
 const isUpdate = computed(() => !!props.task.id)
 
-const canAddUpdateTask = computed(() => {
-  const permissions = userStore.user?.userPermissions ?? []
-  return (props.task.status ?? '') !== 'COMPLETED' && permissions.includes('CAN_CREATE_TASK')
-})
+const canAddUpdateTask = computed(
+  () => props.task.status !== 'COMPLETED' && (userStore.user?.userPermissions.includes('CAN_CREATE_TASK') ?? false)
+)
 
-const taskStatusesFromApi = ref<string[]>([])
+const taskStatusesFromApi = ref<TaskStatus[]>([])
 const availableUsersFromApi = ref<User[]>([])
-const fieldError = reactive<{ title?: string }>({})
-const normalize = (v: unknown) => String(v ?? '').trim()
+const normalize = (value: string | undefined) => (value ?? '').trim()
 
 const form = reactive({
-  id: '',
+  id: undefined as number | undefined,
   title: '',
-  status: '',
+  status: '' as TaskStatus | '',
   assignTo: '',
   description: ''
 })
 
-const fillFormFromTask = (t: Partial<Task>) => {
-  form.id = String(t.id ?? '')
-  fieldError.title = undefined
-  form.title = String(t.title ?? '')
-  form.status = String(t.status ?? '')
-  form.assignTo = String(t.assignTo ?? '')
-  form.description = String(t.description ?? '')
+const fillFormFromTask = (task: Partial<Task>) => {
+  fieldError.value = {}
+  form.id = task.id
+  form.title = task.title ?? ''
+  form.status = task.status ?? ''
+  form.assignTo = task.assignTo ?? ''
+  form.description = task.description ?? ''
 }
 
+const loadAvailableUsers = async (status?: TaskStatus | '') => {
+  try {
+    availableUsersFromApi.value = await fetchAvailableUsers(status || undefined)
+
+    if (form.assignTo && !availableUsersFromApi.value.some((user) => user.username === form.assignTo)) {
+      form.assignTo = ''
+    }
+  } catch (error) {
+    console.error('Failed to load available users', error)
+  }
+}
+
+watch(() => props.task, fillFormFromTask, { immediate: true, deep: true })
+
 watch(
-  () => props.task,
-  (t) => fillFormFromTask(t ?? {}),
-  { immediate: true, deep: true }
+  () => form.status,
+  (newStatus, oldStatus) => {
+    if (newStatus !== oldStatus) {
+      void loadAvailableUsers(newStatus)
+    }
+  }
 )
 
 onMounted(async () => {
   await loadAvailableUsers(props.task.status)
   if (props.task.status) {
-    const { data } = await apiClient.get(`/tasks/statusesToChange/${props.task.status}`)
-    taskStatusesFromApi.value = [props.task.status, ...(data.statuses as string[])]
+    taskStatusesFromApi.value = [props.task.status, ...(await fetchStatusesToChange(props.task.status))]
   }
 })
 
-watch(
-  () => form.status,
-  (newStatus, oldStatus) => {
-    if (newStatus === oldStatus) return
-    loadAvailableUsers(newStatus)
-  }
-)
+const isUnchanged = () =>
+  normalize(props.task.title) === normalize(form.title) &&
+  normalize(props.task.status) === normalize(form.status) &&
+  normalize(props.task.assignTo) === normalize(form.assignTo) &&
+  normalize(props.task.description) === normalize(form.description)
 
-const isUnchanged = (): boolean => {
-  const t = props.task
-  return (
-    normalize(t.title) === normalize(form.title) &&
-    normalize(t.status) === normalize(form.status) &&
-    normalize(t.assignTo) === normalize(form.assignTo) &&
-    normalize(t.description) === normalize(form.description)
-  )
-}
+// Автор задаётся только при создании; при обновлении возвращаем исходного автора без изменений
+const buildPayload = (): TaskRequest => ({
+  id: form.id,
+  title: normalize(form.title),
+  description: normalize(form.description),
+  assignTo: form.assignTo,
+  status: isUpdate.value ? form.status || undefined : undefined,
+  user: isUpdate.value ? props.task.user : userStore.user?.username
+})
 
 const handleSubmit = () => {
   if (isUpdate.value && isUnchanged()) {
     emit('cancel')
     return
   }
-	submitTask(isUpdate.value)
-}
 
-const submitTask = async (isUpdateMode: boolean) => {
-  try {
-    const { data } = await apiClient({
-      method: isUpdateMode ? 'put' : 'post',
-      url: isUpdateMode ? '/tasks/update' : '/tasks/create',
-      data: buildPayload(isUpdateMode)
-    })
-
+  void run(async () => {
+    const task = await (isUpdate.value ? updateTask : createTask)(buildPayload())
     emit('submitted')
-    alert(`Task '${data.title}' ${isUpdateMode ? 'updated' : 'created'}`)
+    alert(`Task '${task.title}' ${isUpdate.value ? 'updated' : 'created'}`)
     emit('cancel')
-  }
-  catch (exception: any) {
-    handleValidationError(exception)
-  }
-}
-
-const buildPayload = (isUpdateMode: boolean) => {
-  return {
-    assignTo: form.assignTo,
-    title: normalize(form.title),
-    description: normalize(form.description),
-    ...(form.id && { id: form.id }),
-    ...(isUpdateMode && { status: form.status }),
-    ...(userStore.user && { user: userStore.user.username })
-  }
-}
-
-const handleValidationError = (exception: any) => {
-  if (exception.response?.status === 400) {
-    const errorEntry = Object.entries(exception.response.data)
-      .filter(([key]) => key.includes('message'))
-      .flatMap(([, value]) => Object.entries(value as Record<string, string>))
-      .find(([key]) => key.includes('title'))
-
-    if (errorEntry) {
-      const [, value] = errorEntry
-      fieldError.title = value as string
-    }
-  }
-}
-
-const loadAvailableUsers = async (status?: string) => {
-  try {
-    const params = status ? { taskStatus: status } : undefined
-    const { data } = await apiClient.get('/tasks/availableUsersToTask', { params })
-    availableUsersFromApi.value = data.users as User[]
-
-    if (form.assignTo && !availableUsersFromApi.value.some((u) => u.username === form.assignTo)) {
-      form.assignTo = ''
-    }
-  }
-  catch (e) {
-    console.error(e)
-  }
+  })
 }
 </script>
 
