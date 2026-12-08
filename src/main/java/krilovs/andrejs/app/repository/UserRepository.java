@@ -4,9 +4,9 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import krilovs.andrejs.app.entity.User;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
+import java.util.Optional;
+
 @RequestScoped
 public class UserRepository {
     @Inject
@@ -15,6 +15,9 @@ public class UserRepository {
     public void persistUser(User userEntity) {
         entityManager.persist(userEntity);
         entityManager.flush();
-        log.info("Persisted new user into database");
+    }
+
+    public Optional<User> findByUsername(String username) {
+        return Optional.ofNullable(entityManager.find(User.class, username));
     }
 }

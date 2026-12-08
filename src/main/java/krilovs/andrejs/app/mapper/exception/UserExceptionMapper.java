@@ -6,6 +6,7 @@ import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import krilovs.andrejs.app.dto.ExceptionResponse;
+import krilovs.andrejs.app.service.user.UserAuthenticationException;
 import krilovs.andrejs.app.service.user.UserException;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -20,14 +21,15 @@ public class UserExceptionMapper implements ExceptionMapper<UserException> {
 
   @Override
   public Response toResponse(UserException exception) {
+    var status = exception instanceof UserAuthenticationException ? Response.Status.FORBIDDEN : Response.Status.CONFLICT;
     var exceptionResponse = new ExceptionResponse(
-      Response.Status.CONFLICT,
+      status,
       LocalDateTime.now(),
       uriInfo.getAbsolutePath().getPath(),
       exception.getMessage()
     );
 
-    return Response.status(Response.Status.CONFLICT)
+    return Response.status(status)
       .entity(exceptionResponse)
       .build();
   }

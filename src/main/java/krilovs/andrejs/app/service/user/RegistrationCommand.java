@@ -42,6 +42,7 @@ public class RegistrationCommand implements ServiceCommand<UserRegistrationReque
     userEntity.setRole(isBootstrapUser ? UserRole.PRODUCT_OWNER : null);
     try {
       userRepository.persistUser(userEntity);
+      log.info("Persisted new user into database");
     }
     catch (PersistenceException e) {
       log.warn("User not created. Username already exists");

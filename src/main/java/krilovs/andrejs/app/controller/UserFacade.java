@@ -10,13 +10,17 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import krilovs.andrejs.app.dto.ExceptionResponse;
+import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
+import krilovs.andrejs.app.service.user.LoginCommand;
 import krilovs.andrejs.app.service.user.RegistrationCommand;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -34,6 +38,12 @@ public class UserFacade {
   @Inject
   ServiceCommandExecutor executor;
 
+  @ConfigProperty(name = "app.auth.cookie-secure")
+  Boolean cookieSecure;
+
+  @ConfigProperty(name = "smallrye.jwt.new-token.lifespan")
+  Integer tokenLifespan;
+
   @POST
   @PermitAll
   @Path("/register")
@@ -49,7 +59,31 @@ public class UserFacade {
   public Response registerUser(@Valid @NotNull(message = "Request body is required") UserRegistrationRequest request) {
     log.info("Requested to registrate user");
     var result = executor.run(RegistrationCommand.class, request);
-    log.info("Successfully registered user with status '{}'", Response.Status.CREATED);
     return Response.status(Response.Status.CREATED).entity(result).build();
+  }
+
+  @POST
+  @PermitAll
+  @Path("/login")
+  @Operation(summary = "User authentication", description = "Authentication user with provided credentials")
+  @APIResponses(value = {
+    @APIResponse(responseCode = "204", description = "User successfully logged in, JWT is set in the auth_token cookie"),
+    @APIResponse(responseCode = "400", description = "Incorrect user credentials",
+      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
+    @APIResponse(responseCode = "403", description = "Incorrect username or password",
+      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class)))
+  })
+  public Response authenticateUser(@Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
+    log.info("Requested to authenticate user");
+    var result = executor.run(LoginCommand.class, request);
+    var cookie = new NewCookie.Builder("auth_token")
+      .value(result)
+      .path("/")
+      .httpOnly(true)
+      .secure(cookieSecure)
+      .sameSite(NewCookie.SameSite.STRICT)
+      .maxAge(tokenLifespan)
+      .build();
+    return Response.noContent().cookie(cookie).build();
   }
 }
