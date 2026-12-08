@@ -1,0 +1,28 @@
+{
+  "name": "task-tracker-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "lint": "oxlint",
+    "format": "oxfmt src vite.config.ts",
+    "format:check": "oxfmt --check src vite.config.ts",
+    "build": "oxlint && vue-tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "sass": "^1.108.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.4.1",
+    "vue-tsc": "^3.4.1"
+  }
+}

@@ -39,8 +39,7 @@ class UserRegistrationTest {
 
   @Test
   void shouldRegisterNewUserAndReturnCreated() {
-    var request = new UserRegistrationRequest(
-      "test-user", "TestPass", "test-user@email.com", "John", "Doe");
+    var request = new UserRegistrationRequest("test-user", "TestPass");
 
     RestAssured.given()
       .contentType(ContentType.JSON)
@@ -50,18 +49,12 @@ class UserRegistrationTest {
       .then()
       .statusCode(201)
       .body("username", Matchers.equalTo("test-user"))
-      .body("email", Matchers.equalTo("test-user@email.com"))
-      .body("name", Matchers.equalTo("John"))
-      .body("surname", Matchers.equalTo("Doe"))
-      .body("role", Matchers.nullValue())
       .body("createdAt", Matchers.notNullValue());
   }
 
   @Test
   void shouldNotRegisterNewUserAndReturnBadRequest() {
-    var request = new UserRegistrationRequest(
-      null, null, null, null, null
-    );
+    var request = new UserRegistrationRequest(null, null);
 
     Map<String, String> errorMap = Map.of(
       "registerUser.request.username", "Username is required",
@@ -94,8 +87,7 @@ class UserRegistrationTest {
 
   @Test
   void shouldNotRegisterDuplicateUserAndReturnConflict() {
-    var request = new UserRegistrationRequest(
-      "username", "hashedPwd", null, null, null);
+    var request = new UserRegistrationRequest("username", "hashedPwd");
 
     RestAssured.given()
       .contentType(ContentType.JSON)

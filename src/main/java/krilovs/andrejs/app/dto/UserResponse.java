@@ -1,10 +1,12 @@
 package krilovs.andrejs.app.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import krilovs.andrejs.app.entity.UserRole;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.time.Instant;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "User response. User response for register in our system")
 public record UserResponse(
   @Schema(readOnly = true, title = "Username", description = "Represents user login")
@@ -29,6 +31,5 @@ public record UserResponse(
 
   @Schema(readOnly = true, title = "Date when user is created", description = "Date when user is created")
   Instant createdAt
-
 ) {
 }

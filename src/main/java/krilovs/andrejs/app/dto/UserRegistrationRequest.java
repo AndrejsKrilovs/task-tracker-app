@@ -1,6 +1,5 @@
 package krilovs.andrejs.app.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -33,23 +32,6 @@ public record UserRegistrationRequest(
     defaultValue = "password",
     description = "Represents user password"
   )
-  String password,
-
-  @Email(message = "Invalid email format")
-  @Size(max = 100, message = "Email must be at most 100 characters")
-  @Schema(
-    title = "Email",
-    defaultValue = "some@test.email",
-    description = "Represents user email"
-  )
-  String email,
-
-  @Size(max = 50, message = "Name must be at most 50 characters")
-  @Schema(maxLength = 50, title = "First Name", description = "Users first name")
-  String name,
-
-  @Size(max = 50, message = "Surname must be at most 50 characters")
-  @Schema(maxLength = 50, title = "Last Name", description = "Users last name")
-  String surname
+  String password
 ) {
 }
