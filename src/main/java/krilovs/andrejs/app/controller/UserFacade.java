@@ -76,7 +76,7 @@ public class UserFacade {
     @APIResponse(responseCode = "204", description = "User successfully logged in, JWT is set in the auth_token cookie"),
     @APIResponse(responseCode = "400", description = "Incorrect user credentials",
       content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "403", description = "Incorrect username or password",
+    @APIResponse(responseCode = "401", description = "Incorrect username or password",
       content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class)))
   })
   public Response authenticateUser(@Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
@@ -94,8 +94,8 @@ public class UserFacade {
   }
 
   @GET
-  @Authenticated
   @Path("/me")
+  @Authenticated
   @Operation(summary = "Current user", description = "Returns the user the auth_token cookie belongs to")
   @APIResponses(value = {
     @APIResponse(responseCode = "200", description = "Current user",

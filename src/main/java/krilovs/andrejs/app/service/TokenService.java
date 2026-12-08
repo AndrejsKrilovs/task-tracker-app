@@ -1,6 +1,7 @@
 package krilovs.andrejs.app.service;
 
 import io.smallrye.jwt.build.Jwt;
+import io.smallrye.jwt.build.JwtClaimsBuilder;
 import jakarta.enterprise.context.ApplicationScoped;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.entity.User;
@@ -22,11 +23,11 @@ public class TokenService {
       .subject(user.getUsername())
       .groups(user.getRole() == null ? Set.of() : Set.of(user.getRole().name()));
 
-    if (user.getEmail() != null) claims.claim(Claims.email, user.getEmail());
-    if (user.getName() != null) claims.claim(Claims.given_name, user.getName());
-    if (user.getSurname() != null) claims.claim(Claims.family_name, user.getSurname());
-    if (user.getCreatedAt() != null) claims.claim("created_at", user.getCreatedAt().getEpochSecond());
-    if (user.getUpdatedAt() != null) claims.claim("updated_at", user.getUpdatedAt().getEpochSecond());
+    putIfPresent(claims, Claims.email.name(), user.getEmail());
+    putIfPresent(claims, Claims.given_name.name(), user.getName());
+    putIfPresent(claims, Claims.family_name.name(), user.getSurname());
+    putIfPresent(claims, "created_at", user.getCreatedAt());
+    putIfPresent(claims, "updated_at", user.getUpdatedAt());
 
     return claims.sign();
   }
@@ -43,6 +44,11 @@ public class TokenService {
       instantClaim(jwt, "updated_at")
     );
   }
+
+    // claim(name, null) падает с NullPointerException: пустые значения в токен не пишем
+    private static void putIfPresent(JwtClaimsBuilder claims, String name, Object value) {
+        if (value != null) claims.claim(name, value);
+    }
 
   private static Instant instantClaim(JsonWebToken jwt, String name) {
     var value = jwt.getClaim(name);

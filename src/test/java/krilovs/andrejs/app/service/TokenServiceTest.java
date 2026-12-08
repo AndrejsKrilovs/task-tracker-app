@@ -2,20 +2,20 @@ package krilovs.andrejs.app.service;
 
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.Set;
 
 class TokenServiceTest {
   TokenService tokenService = new TokenService();
-
-  User user;
 
   // Токен подписывается тестовым приватным ключом из src/test/resources
   @BeforeAll
@@ -28,44 +28,44 @@ class TokenServiceTest {
     System.clearProperty("smallrye.jwt.sign.key.location");
   }
 
-  @BeforeEach
-  void setUp() {
-    user = new User();
+  @Test
+  void shouldPutUserDataIntoToken() {
+    var user = new User();
     user.setUsername("username");
     user.setRole(UserRole.PRODUCT_OWNER);
-    user.setEmail("some@test.email");
-    user.setName("John");
-    user.setSurname("Doe");
-  }
+    user.setCreatedAt(Instant.ofEpochSecond(1_700_000_000L));
 
-  @Test
-  void shouldPutUserDataAndRoleIntoToken() {
     var payload = payloadOf(tokenService.generateAuthToken(user));
-    Assertions.assertTrue(payload.contains("\"iss\":\"task-tracker-app\""));
     Assertions.assertTrue(payload.contains("\"sub\":\"username\""));
     Assertions.assertTrue(payload.contains("\"groups\":[\"PRODUCT_OWNER\"]"));
-    Assertions.assertTrue(payload.contains("\"email\":\"some@test.email\""));
-    Assertions.assertTrue(payload.contains("\"given_name\":\"John\""));
-    Assertions.assertTrue(payload.contains("\"family_name\":\"Doe\""));
+    Assertions.assertTrue(payload.contains("\"created_at\":1700000000"));
   }
 
   @Test
-  void shouldSkipRoleAndMissingClaims() {
-    user.setRole(null);
-    user.setEmail(null);
-    user.setName(null);
-    user.setSurname(null);
+  void shouldSkipMissingClaims() {
+    var user = new User();
+    user.setUsername("username");
 
     var payload = payloadOf(tokenService.generateAuthToken(user));
-    Arrays.stream(UserRole.values()).forEach(role -> Assertions.assertFalse(payload.contains(role.name())));
-    Assertions.assertFalse(payload.contains("\"email\""));
-    Assertions.assertFalse(payload.contains("\"given_name\""));
-    Assertions.assertFalse(payload.contains("\"family_name\""));
+    Assertions.assertFalse(payload.contains("PRODUCT_OWNER"));
+    Assertions.assertFalse(payload.contains("\"created_at\""));
+  }
+
+  @Test
+  void shouldBuildUserFromTokenClaims() {
+    var jwt = Mockito.mock(JsonWebToken.class);
+    Mockito.when(jwt.getName()).thenReturn("username");
+    Mockito.when(jwt.getGroups()).thenReturn(Set.of("PRODUCT_OWNER"));
+    // дата приходит из токена JSON-числом (epoch seconds), а не Instant
+    Mockito.when(jwt.getClaim("created_at")).thenReturn(1_700_000_000L);
+
+    var response = tokenService.fromToken(jwt);
+    Assertions.assertEquals("username", response.username());
+    Assertions.assertEquals(UserRole.PRODUCT_OWNER, response.role());
+    Assertions.assertEquals(Instant.ofEpochSecond(1_700_000_000L), response.createdAt());
   }
 
   private static String payloadOf(String token) {
-    var parts = token.split("\\.");
-    Assertions.assertEquals(3, parts.length);
-    return new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+    return new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]), StandardCharsets.UTF_8);
   }
 }

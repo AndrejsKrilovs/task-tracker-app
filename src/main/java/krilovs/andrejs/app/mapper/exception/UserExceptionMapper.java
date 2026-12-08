@@ -21,7 +21,7 @@ public class UserExceptionMapper implements ExceptionMapper<UserException> {
 
   @Override
   public Response toResponse(UserException exception) {
-    var status = exception instanceof UserAuthenticationException ? Response.Status.FORBIDDEN : Response.Status.CONFLICT;
+    var status = exception instanceof UserAuthenticationException ? Response.Status.UNAUTHORIZED : Response.Status.CONFLICT;
     var exceptionResponse = new ExceptionResponse(
       status,
       LocalDateTime.now(),

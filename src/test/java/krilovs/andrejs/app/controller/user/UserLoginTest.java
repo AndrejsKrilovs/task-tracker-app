@@ -79,7 +79,7 @@ class UserLoginTest {
   }
 
   @Test
-  void shouldReturnForbiddenForWrongPassword() {
+  void shouldReturnUnauthorizedForWrongPassword() {
     var request = new UserLoginRequest("username", "wrong-pass");
 
     RestAssured.given()
@@ -88,8 +88,8 @@ class UserLoginTest {
       .when()
       .post("/login")
       .then()
-      .statusCode(403)
-      .body("status", Matchers.equalTo("Forbidden"))
+      .statusCode(401)
+      .body("status", Matchers.equalTo("Unauthorized"))
       .body("message", Matchers.equalTo("Incorrect credentials"));
   }
 }
