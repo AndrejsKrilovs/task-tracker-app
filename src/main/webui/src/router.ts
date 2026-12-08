@@ -1,10 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import UserRegistration from "@/user-registration/UserRegistration.vue";
+import UserLogin from '@/user-login/UserLogin.vue'
+import UserRegistration from '@/user-registration/UserRegistration.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: '/login', component: UserLogin },
     { path: '/register', component: UserRegistration },
-    { path: '/:pathMatch(.*)*', redirect: '/register' }
+    { path: '/:pathMatch(.*)*', redirect: '/login' }
   ]
 })

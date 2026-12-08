@@ -19,6 +19,9 @@
       <div class="form-group">
         <button class="submit-btn" type="submit" :disabled="busy">Register</button>
       </div>
+      <RouterLink to="/login" custom v-slot="{ navigate }">
+        <button type="button" class="submit-btn" @click="navigate">Login</button>
+      </RouterLink>
     </form>
   </div>
 </template>
