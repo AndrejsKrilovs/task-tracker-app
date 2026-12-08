@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS test.task_table (
   tt_modified      TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
   tt_user_id       VARCHAR(30),
   tt_assigned_to   VARCHAR(30),
+  tt_version       BIGINT NOT NULL DEFAULT 0,
   CONSTRAINT fk_user        FOREIGN KEY (tt_user_id)     REFERENCES test.user_table(ut_username) ON DELETE SET NULL,
   CONSTRAINT fk_assignet_to FOREIGN KEY (tt_assigned_to) REFERENCES test.user_table(ut_username) ON DELETE SET NULL
 );

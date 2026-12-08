@@ -4,7 +4,7 @@ databaseChangeLog:
       author: Andrejs Krilovs
       changes:
         - createTable:
-            schemaName: dev
+            schemaName: "${schema}"
             tableName: task_table
             columns:
               - column:
@@ -33,6 +33,7 @@ databaseChangeLog:
                         'CODE_REVIEW',
                         'READY_FOR_TEST',
                         'IN_TESTING',
+                        'REOPEN',
                         'COMPLETED'
                       )
               - column:
@@ -46,20 +47,20 @@ databaseChangeLog:
         - addForeignKeyConstraint:
             baseTableName: task_table
             baseColumnNames: tt_user_id
-            baseTableSchemaName: dev
+            baseTableSchemaName: "${schema}"
             constraintName: fk_task_user
             referencedTableName: user_table
             referencedColumnNames: ut_username
-            referencedTableSchemaName: dev
+            referencedTableSchemaName: "${schema}"
             onDelete: CASCADE
-            schemaName: dev
+            schemaName: "${schema}"
 
   - changeSet:
       id: 002-1-added-last-modified-column
       author: Andrejs Krilovs
       changes:
         - addColumn:
-            schemaName: dev
+            schemaName: "${schema}"
             tableName: task_table
             columns:
               - column:
@@ -72,7 +73,7 @@ databaseChangeLog:
       author: Andrejs Krilovs
       changes:
         - addColumn:
-            schemaName: dev
+            schemaName: "${schema}"
             tableName: task_table
             columns:
               - column:
@@ -81,10 +82,25 @@ databaseChangeLog:
         - addForeignKeyConstraint:
             baseTableName: task_table
             baseColumnNames: tt_assigned_to
-            baseTableSchemaName: dev
+            baseTableSchemaName: "${schema}"
             constraintName: fk_assign_task_user
             referencedTableName: user_table
             referencedColumnNames: ut_username
-            referencedTableSchemaName: dev
+            referencedTableSchemaName: "${schema}"
             onDelete: SET NULL
-            schemaName: dev
+            schemaName: "${schema}"
+
+  - changeSet:
+      id: 002-3-added-version-column
+      author: Andrejs Krilovs
+      changes:
+        - addColumn:
+            schemaName: "${schema}"
+            tableName: task_table
+            columns:
+              - column:
+                  name: tt_version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false

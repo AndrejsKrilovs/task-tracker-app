@@ -4,7 +4,7 @@ databaseChangeLog:
       author: Andrejs Krilovs
       changes:
         - createTable:
-            schemaName: dev
+            schemaName: "${schema}"
             tableName: user_table
             columns:
               - column:
@@ -30,7 +30,8 @@ databaseChangeLog:
                         'BUSINESS_ANALYST',
                         'SCRUM_MASTER',
                         'SOFTWARE_DEVELOPER',
-                        'QA_SPECIALIST'
+                        'QA_SPECIALIST',
+                        'UNKNOWN'
                       )
               - column:
                   name: ut_registered
