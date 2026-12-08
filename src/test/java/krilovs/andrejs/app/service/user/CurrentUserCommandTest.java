@@ -13,14 +13,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class CurrentUserCommandTest {
-  @InjectMocks
-  CurrentUserCommand currentUserCommand;
+  @InjectMocks CurrentUserCommand currentUserCommand;
 
-  @Mock
-  TokenService tokenService;
+  @Mock TokenService tokenService;
 
-  @Mock
-  JsonWebToken jwt;
+  @Mock JsonWebToken jwt;
 
   @Test
   void shouldReturnUserBuiltFromToken() {

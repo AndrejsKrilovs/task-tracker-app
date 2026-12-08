@@ -1,7 +1,10 @@
+import com.diffplug.spotless.LineEnding
+
 plugins {
     id 'java'
     id 'jacoco'
     id 'io.quarkus'
+    id 'com.diffplug.spotless' version '8.12.0'
 }
 
 repositories {
@@ -109,6 +112,16 @@ jacocoTestCoverageVerification {
 
 tasks.named("check") {
     dependsOn jacocoTestCoverageVerification
+}
+
+spotless {
+    lineEndings = LineEnding.UNIX
+    java {
+        target 'src/*/java/**/*.java'
+        googleJavaFormat('2.0.0').reflowLongStrings()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }
 
 quarkusDev {

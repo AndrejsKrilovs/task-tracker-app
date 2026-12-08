@@ -23,7 +23,7 @@ import lombok.experimental.FieldDefaults;
   @AttributeOverride(name = "updatedAt", column = @Column(name = "ut_updated_at")),
   @AttributeOverride(name = "version", column = @Column(name = "ut_version"))
 })
-@ToString(exclude = { "password" })
+@ToString(exclude = {"password"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class User extends BaseEntity {
   @Id

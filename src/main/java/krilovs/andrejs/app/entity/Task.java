@@ -29,7 +29,7 @@ import lombok.experimental.FieldDefaults;
   @AttributeOverride(name = "version", column = @Column(name = "tt_version"))
 })
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@ToString(exclude = { "createdBy", "assignedTo" })
+@ToString(exclude = {"createdBy", "assignedTo"})
 public class Task extends BaseEntity {
   @Id
   @Column(name = "tt_id")

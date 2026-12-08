@@ -12,21 +12,22 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequestScoped
 public class LoginCommand implements ServiceCommand<UserLoginRequest, String> {
-  @Inject
-  UserRepository userRepository;
+  @Inject UserRepository userRepository;
 
-  @Inject
-  PasswordService passwordService;
+  @Inject PasswordService passwordService;
 
-  @Inject
-  TokenService tokenService;
+  @Inject TokenService tokenService;
 
   @Override
   public String execute(UserLoginRequest input) {
     log.info("Verifying username and password");
-    return userRepository.findByUsername(input.username())
-            .filter(user -> passwordService.verifyPassword(input.password(), user.getPassword()))
-            .map(tokenService::generateAuthToken)
-            .orElseThrow(() -> new UserAuthenticationException("Incorrect credentials"));
+    return userRepository
+        .findByUsername(input.username())
+        .filter(user -> passwordService.verifyPassword(input.password(), user.getPassword()))
+        .map(tokenService::generateAuthToken)
+        .orElseThrow(() -> {
+          log.warn("User not found. Incorrect credentials");
+          return new UserAuthenticationException("Incorrect credentials");
+        });
   }
 }

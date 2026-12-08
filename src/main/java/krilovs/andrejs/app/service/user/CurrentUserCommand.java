@@ -10,8 +10,7 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 /** Текущий пользователь из claims токена, без запроса в БД: роль актуальна на момент входа. */
 @RequestScoped
 public class CurrentUserCommand implements ServiceCommand<JsonWebToken, UserResponse> {
-  @Inject
-  TokenService tokenService;
+  @Inject TokenService tokenService;
 
   @Override
   public UserResponse execute(JsonWebToken jwt) {

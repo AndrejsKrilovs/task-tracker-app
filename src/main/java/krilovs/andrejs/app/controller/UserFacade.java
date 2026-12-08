@@ -41,8 +41,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "User API", description = "User operation endpoint")
 public class UserFacade {
-  @Inject
-  ServiceCommandExecutor executor;
+  @Inject ServiceCommandExecutor executor;
 
   @ConfigProperty(name = "app.auth.cookie-secure")
   Boolean cookieSecure;
@@ -53,16 +52,35 @@ public class UserFacade {
   @POST
   @PermitAll
   @Path("/register")
-  @Operation(summary = "New user registration", description = "Creates new user with provided credentials")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "201", description = "User successfully registered",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect user credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "409", description = "User with provided login already exists",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class)))
-  })
-  public Response registerUser(@Valid @NotNull(message = "Request body is required") UserRegistrationRequest request) {
+  @Operation(
+      summary = "New user registration",
+      description = "Creates new user with provided credentials")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "201",
+            description = "User successfully registered",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = UserResponse.class))),
+        @APIResponse(
+            responseCode = "400",
+            description = "Incorrect user credentials",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class))),
+        @APIResponse(
+            responseCode = "409",
+            description = "User with provided login already exists",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class)))
+      })
+  public Response registerUser(
+      @Valid @NotNull(message = "Request body is required") UserRegistrationRequest request) {
     log.info("Requested to registrate user");
     var result = executor.run(RegistrationCommand.class, request);
     return Response.status(Response.Status.CREATED).entity(result).build();
@@ -71,38 +89,64 @@ public class UserFacade {
   @POST
   @PermitAll
   @Path("/login")
-  @Operation(summary = "User authentication", description = "Authentication user with provided credentials")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "204", description = "User successfully logged in, JWT is set in the auth_token cookie"),
-    @APIResponse(responseCode = "400", description = "Incorrect user credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "401", description = "Incorrect username or password",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class)))
-  })
-  public Response authenticateUser(@Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
+  @Operation(
+      summary = "User authentication",
+      description = "Authentication user with provided credentials")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "204",
+            description = "User successfully logged in, JWT is set in the auth_token cookie"),
+        @APIResponse(
+            responseCode = "400",
+            description = "Incorrect user credentials",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class))),
+        @APIResponse(
+            responseCode = "401",
+            description = "Incorrect username or password",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class)))
+      })
+  public Response authenticateUser(
+      @Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
     log.info("Requested to authenticate user");
     var result = executor.run(LoginCommand.class, request);
-    var cookie = new NewCookie.Builder("auth_token")
-      .value(result)
-      .path("/")
-      .httpOnly(true)
-      .secure(cookieSecure)
-      .sameSite(NewCookie.SameSite.STRICT)
-      .maxAge(tokenLifespan)
-      .build();
+    var cookie =
+        new NewCookie.Builder("auth_token")
+            .value(result)
+            .path("/")
+            .httpOnly(true)
+            .secure(cookieSecure)
+            .sameSite(NewCookie.SameSite.STRICT)
+            .maxAge(tokenLifespan)
+            .build();
     return Response.noContent().cookie(cookie).build();
   }
 
   @GET
   @Path("/me")
   @Authenticated
-  @Operation(summary = "Current user", description = "Returns the user the auth_token cookie belongs to")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Current user",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "401", description = "Not logged in or token expired")
-  })
+  @Operation(
+      summary = "Current user",
+      description = "Returns the user the auth_token cookie belongs to")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "200",
+            description = "Current user",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = UserResponse.class))),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+      })
   public UserResponse currentUser(@Context SecurityContext securityContext) {
-    return executor.run(CurrentUserCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
+    return executor.run(
+        CurrentUserCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
   }
 }

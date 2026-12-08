@@ -1,5 +1,6 @@
 package krilovs.andrejs.app.service.user;
 
+import java.util.Optional;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.repository.UserRepository;
@@ -14,21 +15,15 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
 @ExtendWith(MockitoExtension.class)
 class LoginCommandTest {
-  @InjectMocks
-  LoginCommand loginCommand;
+  @InjectMocks LoginCommand loginCommand;
 
-  @Mock
-  UserRepository userRepository;
+  @Mock UserRepository userRepository;
 
-  @Mock
-  PasswordService passwordService;
+  @Mock PasswordService passwordService;
 
-  @Mock
-  TokenService tokenService;
+  @Mock TokenService tokenService;
 
   User user;
 

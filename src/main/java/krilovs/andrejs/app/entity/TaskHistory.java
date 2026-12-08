@@ -28,39 +28,39 @@ import lombok.experimental.FieldDefaults;
   @AttributeOverride(name = "updatedAt", column = @Column(name = "tht_updated_at")),
   @AttributeOverride(name = "version", column = @Column(name = "tht_version"))
 })
-@ToString(exclude = { "changedBy", "task" })
+@ToString(exclude = {"changedBy", "task"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TaskHistory extends BaseEntity {
-    @Id
-    @Column(name = "tht_id")
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Long id;
+  @Id
+  @Column(name = "tht_id")
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  Long id;
 
-    @Column(name = "tht_title_from")
-    String titleFrom;
+  @Column(name = "tht_title_from")
+  String titleFrom;
 
-    @Column(name = "tht_title_to")
-    String titleTo;
+  @Column(name = "tht_title_to")
+  String titleTo;
 
-    @Column(name = "tht_description_from")
-    String descriptionFrom;
+  @Column(name = "tht_description_from")
+  String descriptionFrom;
 
-    @Column(name = "tht_description_to")
-    String descriptionTo;
+  @Column(name = "tht_description_to")
+  String descriptionTo;
 
-    @Column(name = "tht_status_from")
-    @Enumerated(EnumType.STRING)
-    TaskStatus statusFrom;
+  @Column(name = "tht_status_from")
+  @Enumerated(EnumType.STRING)
+  TaskStatus statusFrom;
 
-    @Column(name = "tht_status_to")
-    @Enumerated(EnumType.STRING)
-    TaskStatus statusTo;
+  @Column(name = "tht_status_to")
+  @Enumerated(EnumType.STRING)
+  TaskStatus statusTo;
 
-    @JoinColumn(name = "tht_changed_by")
-    @ManyToOne(fetch = FetchType.LAZY)
-    User changedBy;
+  @JoinColumn(name = "tht_changed_by")
+  @ManyToOne(fetch = FetchType.LAZY)
+  User changedBy;
 
-    @JoinColumn(name = "tht_task_id")
-    @ManyToOne(fetch = FetchType.LAZY)
-    Task task;
+  @JoinColumn(name = "tht_task_id")
+  @ManyToOne(fetch = FetchType.LAZY)
+  Task task;
 }
