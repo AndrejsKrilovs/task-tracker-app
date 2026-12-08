@@ -1,43 +1,22 @@
 <template>
   <div class="accordion">
-    <div
-      class="accordion-header"
-      :style="statusStyle"
-      @click="statusSelect"
-    >
+    <div class="accordion-header" :style="statusStyle" @click="statusSelect">
       <strong>{{ statusValue }}</strong>
       <span>{{ isOpen ? '▲' : '▼' }}</span>
     </div>
 
     <div v-show="isOpen" class="accordion-body">
       <div v-if="tasksForStatus.length > 0" class="task-list">
-        <TaskCard
-          v-for="task in tasksForStatus"
-          :key="task.id"
-          :task="task"
-          @open="onTaskOpen"
-        />
+        <TaskCard v-for="task in tasksForStatus" :key="task.id" :task="task" @open="onTaskOpen" />
       </div>
-      <p v-else class="subtitle">
-        No tasks in this status.
-      </p>
+      <p v-else class="subtitle">No tasks in this status.</p>
 
       <div v-if="totalPages > 1" class="pagination">
-        <button
-          @click="currentPage--"
-          :disabled="currentPage === 1"
-        >
-          Prev
-        </button>
+        <button @click="currentPage--" :disabled="currentPage === 1">Prev</button>
 
         <span>Page {{ currentPage }} of {{ totalPages }}</span>
 
-        <button
-          @click="currentPage++"
-          :disabled="currentPage === totalPages"
-        >
-          Next
-        </button>
+        <button @click="currentPage++" :disabled="currentPage === totalPages">Next</button>
       </div>
     </div>
   </div>
@@ -53,6 +32,7 @@ const props = defineProps<{
   statusValue: string
   status: TaskStatus
   modalOpenSignal: number
+  reloadSignal?: number
 }>()
 
 const emit = defineEmits<{ openTask: [task: Task] }>()
@@ -101,6 +81,16 @@ watch(
       isOpen.value = false
       tasksForStatus.value = []
       currentPage.value = 1
+    }
+  }
+)
+
+// Задача изменена кем-то другим (409): перечитываем открытую панель
+watch(
+  () => props.reloadSignal,
+  async () => {
+    if (isOpen.value) {
+      await loadTasks()
     }
   }
 )

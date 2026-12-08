@@ -1,26 +1,24 @@
 <template>
   <header class="header">
-    <div class="welcome-text">
-      Welcome, {{ user }}!
-    </div>
+    <div class="welcome-text">Welcome, {{ user }}!</div>
 
     <div v-if="!isMobile" class="header-actions">
       <HeaderActions
         :can-create-task="canCreateTask"
         :show-create-form="showCreateForm"
         :view-mode="viewMode"
+        :can-manage-roles="canManageRoles"
         v-model:language="language"
         @create="emit('create')"
         @logout="emit('logout')"
         @profile="emit('profile')"
         @tasks="emit('tasks')"
+        @roles="emit('roles')"
       />
     </div>
 
     <div v-else>
-      <button class="burger-btn" @click="toggleMenu">
-        ☰
-      </button>
+      <button class="burger-btn" @click="toggleMenu">☰</button>
 
       <div v-if="mobileMenuOpen" class="mobile-menu">
         <HeaderActions
@@ -29,11 +27,13 @@
           :can-create-task="canCreateTask"
           :show-create-form="showCreateForm"
           :view-mode="viewMode"
+          :can-manage-roles="canManageRoles"
           v-model:language="language"
           @create="handleMobileCreate"
           @logout="emit('logout')"
           @profile="emit('profile')"
           @tasks="emit('tasks')"
+          @roles="emit('roles')"
         />
       </div>
     </div>
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import type { ViewMode } from '@/assets/types'
 import HeaderActions from './HeaderActions.vue'
 
 const emit = defineEmits<{
@@ -49,6 +50,7 @@ const emit = defineEmits<{
   logout: []
   profile: []
   tasks: []
+  roles: []
   mobileMenu: [open: boolean]
 }>()
 
@@ -56,7 +58,8 @@ defineProps<{
   user: string
   canCreateTask: boolean
   showCreateForm: boolean
-  viewMode: 'tasks' | 'profile'
+  viewMode: ViewMode
+  canManageRoles?: boolean
 }>()
 
 const isMobile = ref(false)
@@ -90,7 +93,7 @@ onUnmounted(() => {
 
 <style scoped>
 .header {
-	position: relative;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -137,7 +140,6 @@ onUnmounted(() => {
 }
 
 @media (max-width: 435px) {
-
   .header {
     padding: 0.75rem 1rem;
   }

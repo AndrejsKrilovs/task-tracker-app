@@ -2,7 +2,7 @@
   <div class="task-card" @click="openModal">
     <h3>{{ task.title }}</h3>
     <p class="subtitle">
-      <span>Created by {{ task.user }}</span><br/>
+      <span>Created by {{ task.user }}</span><br />
       <span>{{ displayDate }}</span>
     </p>
     <p class="description">{{ task.description }}</p>
@@ -58,5 +58,4 @@ const openModal = () => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 </style>

@@ -24,6 +24,8 @@ export type UserPermission = 'CAN_CREATE_TASK' | 'CAN_UPDATE_TASK' | 'CAN_REMOVE
 /** Ответ бэкенда: задача. user - автор задачи, assignTo - исполнитель. */
 export interface Task {
   id: number
+  /** Версия для оптимистичной блокировки: отправляется обратно в PUT /tasks/update. */
+  version: number
   title: string
   description?: string
   status?: TaskStatus
@@ -42,6 +44,7 @@ export interface TaskList {
 /** Тело POST /tasks/create и PUT /tasks/update. */
 export interface TaskRequest {
   id?: number
+  version?: number
   title: string
   description: string
   status?: TaskStatus
@@ -70,7 +73,6 @@ export interface RegistrationRequest {
   username: string
   password: string
   email?: string
-  role?: UserRole
 }
 
 export interface ProfileRequest {
@@ -78,9 +80,24 @@ export interface ProfileRequest {
   name: string
   surname: string
   email?: string
-  role?: UserRole
   password?: string
+}
+
+/** Тело PUT /users/{username}/role. */
+export interface RoleRequest {
+  role: UserRole
+}
+
+/** Тело ошибки бэкенда (ExceptionResponse). message - строка или {"поле": "сообщение"} для валидации. */
+export interface ExceptionResponse {
+  status: number
+  timestamp: string
+  path: string
+  message: string | Record<string, string>
 }
 
 /** Ошибки формы по полям: {"поле": "сообщение"}. Ошибки без поля лежат под ключом "error". */
 export type FieldErrors = Record<string, string>
+
+/** Какая панель показана на основной странице. */
+export type ViewMode = 'tasks' | 'profile' | 'roles'

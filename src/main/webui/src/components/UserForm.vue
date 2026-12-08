@@ -10,12 +10,7 @@
 
     <div class="form-group">
       <label for="username">Username</label>
-      <input
-        id="username"
-        v-model="form.username"
-        type="text"
-        :disabled="isProfile"
-      />
+      <input id="username" v-model="form.username" type="text" :disabled="isProfile" />
       <p v-if="fieldErrors.username" class="field-error">
         {{ fieldErrors.username }}
       </p>
@@ -38,22 +33,14 @@
       <label for="password">
         {{ isProfile ? 'New password (optional)' : 'Password' }}
       </label>
-      <input
-        id="password"
-        v-model="form.password"
-        type="password"
-      />
+      <input id="password" v-model="form.password" type="password" />
       <p v-if="fieldErrors.password" class="field-error">
         {{ fieldErrors.password }}
       </p>
     </div>
     <div v-if="!isProfile" class="form-group">
       <label for="confirmPassword">Confirm password</label>
-      <input
-        id="confirmPassword"
-        v-model="form.confirmPassword"
-        type="password"
-      />
+      <input id="confirmPassword" v-model="form.confirmPassword" type="password" />
       <p v-if="fieldErrors.confirmPassword" class="field-error">
         {{ fieldErrors.confirmPassword }}
       </p>
@@ -66,41 +53,12 @@
       </p>
     </div>
     <div class="form-group">
-      <label for="role">Role</label>
-      <select
-        v-model="form.role"
-        class="item-select"
-        :class="{ 'input-error': fieldErrors.role }"
-        :disabled="isProfile && !canChangeProfileRole"
-      >
-        <option disabled value="">Select role</option>
-        <option
-          v-for="(label, value) in roleOptions"
-          :key="value"
-          :value="value"
-        >
-          {{ label }}
-        </option>
-      </select>
-      <p v-if="fieldErrors.role" class="field-error">
-        {{ fieldErrors.role }}
-      </p>
-    </div>
-    <div class="form-group">
       <button :class="isProfile ? 'main-btn' : 'submit-btn'" type="submit">
         {{ isProfile ? 'Update profile' : 'Register' }}
       </button>
     </div>
-    <RouterLink
-      to="/login"
-      class="submit-btn mt-2"
-      custom
-      v-slot="{ navigate }"
-      v-if="!isProfile"
-    >
-      <button @click="navigate" class="submit-btn w-full">
-        Login
-      </button>
+    <RouterLink to="/login" class="submit-btn mt-2" custom v-slot="{ navigate }" v-if="!isProfile">
+      <button @click="navigate" class="submit-btn w-full">Login</button>
     </RouterLink>
   </form>
 </template>
@@ -110,27 +68,17 @@ import { computed, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { register, updateProfile } from '@/api/api'
 import { useUserStore } from '@/assets/store'
-import type { UserRole } from '@/assets/types'
 import { useAction } from '@/useAction'
 
 const props = defineProps<{
   mode: 'register' | 'profile'
 }>()
 
-const roleOptions: Record<Exclude<UserRole, 'UNKNOWN'>, string> = {
-  PRODUCT_OWNER: 'Product Owner',
-  BUSINESS_ANALYST: 'Business Analyst',
-  SCRUM_MASTER: 'Scrum Master',
-  SOFTWARE_DEVELOPER: 'Software Developer',
-  QA_SPECIALIST: 'QA Specialist'
-}
-
 const router = useRouter()
 const userStore = useUserStore()
 const { errors: fieldErrors, run } = useAction()
 const errorMessage = computed(() => fieldErrors.value.error)
 const isProfile = computed(() => props.mode === 'profile')
-const canChangeProfileRole = computed(() => userStore.user?.userPermissions.includes('CAN_CHANGE_PROFILE_ROLE') ?? false)
 
 const form = reactive({
   username: '',
@@ -138,8 +86,7 @@ const form = reactive({
   surname: '',
   email: '',
   password: '',
-  confirmPassword: '',
-  role: '' as UserRole | ''
+  confirmPassword: ''
 })
 
 // Пустые поля не отправляем: бэкенд различает «не передано» и пустую строку
@@ -151,7 +98,6 @@ watch(
     if (isProfile.value && user) {
       form.username = user.username
       form.email = user.email ?? ''
-      form.role = user.role
       form.password = ''
       form.name = user.name ?? ''
       form.surname = user.surname ?? ''
@@ -168,25 +114,32 @@ const onSubmit = () =>
     }
 
     const email = orUndefined(form.email)
-    const role = form.role || undefined
 
     if (isProfile.value) {
-      userStore.setUser(
-        await updateProfile({
-          username: form.username,
-          name: form.name,
-          surname: form.surname,
-          password: orUndefined(form.password),
-          email,
-          role
+      const updated = await updateProfile({
+        username: form.username,
+        name: form.name,
+        surname: form.surname,
+        password: orUndefined(form.password),
+        email
+      })
+      // The response only echoes the edited fields (no createdAt / lastVisitAt): merge into the stored user
+      if (userStore.user) {
+        userStore.setUser({
+          ...userStore.user,
+          email: updated.email ?? userStore.user.email,
+          name: updated.name,
+          surname: updated.surname
         })
-      )
+      }
       alert('Profile updated successfully')
       return
     }
 
-    const user = await register({ username: form.username, password: form.password, email, role })
-    alert(`User '${user.username}' successfully registered`)
+    const user = await register({ username: form.username, password: form.password, email })
+    alert(
+      `User '${user.username}' successfully registered. A product owner must assign you a role before you can use the task board.`
+    )
     await router.push('/login')
   })
 </script>
@@ -267,10 +220,5 @@ const onSubmit = () =>
   color: #e53e3e;
   font-size: 0.875rem;
   margin-top: 0.25rem;
-}
-
-.input-error {
-  border-color: #e53e3e;
-  box-shadow: 0 0 0 1px rgba(229, 62, 62, 0.6);
 }
 </style>

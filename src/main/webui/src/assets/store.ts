@@ -19,5 +19,5 @@ export const useUserStore = defineStore(
 
     return { user, isAuthenticated, setUser, clearUser }
   },
-  { persist: { storage: sessionStorage, pick: ['user'] } },
+  { persist: { storage: sessionStorage, pick: ['user'] } }
 )

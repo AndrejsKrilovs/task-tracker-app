@@ -20,15 +20,8 @@
       <div class="form-group">
         <button class="submit-btn" type="submit">Login</button>
       </div>
-      <RouterLink
-        to="/register"
-        class="submit-btn mt-2"
-        custom
-        v-slot="{ navigate }"
-      >
-        <button @click="navigate" class="submit-btn w-full">
-          Register
-        </button>
+      <RouterLink to="/register" class="submit-btn mt-2" custom v-slot="{ navigate }">
+        <button @click="navigate" class="submit-btn w-full">Register</button>
       </RouterLink>
     </form>
   </div>

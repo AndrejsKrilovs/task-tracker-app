@@ -5,31 +5,36 @@
       :can-create-task="canCreateTask"
       :show-create-form="showTaskModal"
       :view-mode="viewMode"
+      :can-manage-roles="canManageRoles"
       v-model:language="language"
       @create="openCreateTask"
       @logout="logout"
       @profile="openProfile"
       @tasks="openTasks"
+      @roles="openRoles"
       @mobileMenu="mobileMenuOpen = $event"
     />
 
     <main class="main-content" :class="{ 'disabled-content': mobileMenuOpen }">
-      <template v-if="viewMode === 'tasks'">
+      <template v-if="viewMode === 'roles'">
+        <h1 class="main-title">User roles</h1>
+        <UserRolesPanel />
+      </template>
+      <template v-else-if="viewMode === 'tasks'">
         <h1 class="main-title">Task board</h1>
-        <template v-if="availableStatuses.length > 0">
+        <NoRolePanel v-if="hasNoRole" />
+        <template v-else-if="availableStatuses.length > 0">
           <TaskStatusPanel
             v-for="status in availableStatuses"
             :key="status"
             :status="status"
             :statusValue="statusDescriptions[status] || status"
             :modal-open-signal="modalOpenSignal"
+            :reload-signal="reloadSignal"
             @openTask="openModal"
           />
         </template>
-        <p v-else class="subtitle">
-          No available tasks show for user with undefined role. <br/>
-          Please contact Business analyst, Product owner or Scrum master
-        </p>
+        <p v-else class="subtitle">No tasks are available for your role.</p>
       </template>
       <template v-else>
         <h1 class="main-title">User profile</h1>
@@ -43,34 +48,47 @@
     :task="modalTask"
     @cancel="closeModal"
     @submitted="closeModal"
-	/>
+    @conflict="reloadSignal++"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchStatuses, logout as apiLogout } from '@/api/api'
 import { useUserStore } from '@/assets/store'
-import type { Task, TaskStatus } from '@/assets/types'
+import type { Task, TaskStatus, ViewMode } from '@/assets/types'
 import AppHeader from '@/components/AppHeader.vue'
+import NoRolePanel from './NoRolePanel.vue'
 import TaskModal from './TaskModal.vue'
 import TaskStatusPanel from './TaskStatusPanel.vue'
 import UserProfilePanel from './UserProfilePanel.vue'
+import UserRolesPanel from './UserRolesPanel.vue'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const language = ref('en')
 const modalOpenSignal = ref(0)
+const reloadSignal = ref(0)
 const mobileMenuOpen = ref(false)
 const showTaskModal = ref(false)
 const modalTask = ref<Partial<Task>>({})
 const availableStatuses = ref<TaskStatus[]>([])
-const viewMode = ref<'tasks' | 'profile'>('tasks')
+const profileOpen = ref(false)
+// панель «User roles» привязана к маршруту /roles, профиль и доска задач живут на /tasks
+const viewMode = computed<ViewMode>(() =>
+  route.meta.view === 'roles' ? 'roles' : profileOpen.value ? 'profile' : 'tasks'
+)
 
 const username = computed(() => {
   const user = userStore.user
   return user ? [user.name, user.surname].filter(Boolean).join(' ') || user.username : 'Guest'
 })
+
+const hasNoRole = computed(() => userStore.user?.role === 'UNKNOWN')
+
+const canManageRoles = computed(() => userStore.user?.userPermissions.includes('CAN_CHANGE_PROFILE_ROLE') ?? false)
 
 const canCreateTask = computed(() => userStore.user?.userPermissions.includes('CAN_CREATE_TASK') ?? false)
 
@@ -85,6 +103,7 @@ const statusDescriptions: Partial<Record<TaskStatus, string>> = {
 }
 
 onMounted(async () => {
+  if (hasNoRole.value) return
   try {
     availableStatuses.value = (await fetchStatuses()).filter((status) => status !== 'UNKNOWN')
   } catch (error) {
@@ -110,8 +129,18 @@ const closeModal = () => {
   showTaskModal.value = false
 }
 
-const openTasks = () => (viewMode.value = 'tasks')
-const openProfile = () => (viewMode.value = 'profile')
+const openTasks = async () => {
+  profileOpen.value = false
+  if (route.meta.view) await router.push('/tasks')
+}
+const openProfile = async () => {
+  profileOpen.value = true
+  if (route.meta.view) await router.push('/tasks')
+}
+const openRoles = async () => {
+  profileOpen.value = false
+  await router.push('/roles')
+}
 const openCreateTask = () => openModal({})
 </script>
 

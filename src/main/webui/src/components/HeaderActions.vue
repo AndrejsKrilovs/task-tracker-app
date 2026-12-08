@@ -9,43 +9,55 @@
       v-if="canCreateTask && !showCreateForm"
       class="main-btn"
       :class="{ 'full-width': fullWidth }"
-      @click="$emit('create')"
+      @click="emit('create')"
     >
       Create New Task
     </button>
 
-	<button
-    class="main-btn"
-    :class="{ 'full-width': fullWidth }"
-    @click="$emit(viewMode === 'tasks' ? 'profile' : 'tasks')"
-	>
-    {{ viewMode === 'tasks' ? 'Profile' : 'Tasks' }}
-	</button>
+    <button v-if="viewMode !== 'tasks'" class="main-btn" :class="{ 'full-width': fullWidth }" @click="emit('tasks')">
+      Tasks
+    </button>
 
     <button
+      v-if="viewMode !== 'profile'"
       class="main-btn"
       :class="{ 'full-width': fullWidth }"
-      @click="$emit('logout')"
+      @click="emit('profile')"
     >
-      Logout
+      Profile
     </button>
+
+    <button
+      v-if="canManageRoles && viewMode !== 'roles'"
+      class="main-btn"
+      :class="{ 'full-width': fullWidth }"
+      @click="emit('roles')"
+    >
+      User roles
+    </button>
+
+    <button class="main-btn" :class="{ 'full-width': fullWidth }" @click="emit('logout')">Logout</button>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { ViewMode } from '@/assets/types'
+
 defineProps<{
   canCreateTask: boolean
   showCreateForm: boolean
-  viewMode: 'tasks' | 'profile'
+  viewMode: ViewMode
+  canManageRoles?: boolean
   mobile?: boolean
   fullWidth?: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   create: []
   logout: []
   profile: []
   tasks: []
+  roles: []
 }>()
 
 const language = defineModel<string>('language')

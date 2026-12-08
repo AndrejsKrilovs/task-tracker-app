@@ -1,10 +1,10 @@
 <template>
-	<div class="profile-layout">
+  <div class="profile-layout">
     <section class="profile-form">
       <UserForm mode="profile" />
     </section>
     <section v-show="false" class="profile-stats">
-       <p class="subtitle">Statistics profile page (coming next)</p>
+      <p class="subtitle">Statistics profile page (coming next)</p>
     </section>
   </div>
 </template>
@@ -34,7 +34,7 @@ import UserForm from '@/components/UserForm.vue'
 
 @media (max-width: 767px) {
   .profile-layout {
-	  grid-template-columns: clamp(320px, 28%, 420px) 1fr;
+    grid-template-columns: clamp(320px, 28%, 420px) 1fr;
     gap: 1.5rem;
   }
 }

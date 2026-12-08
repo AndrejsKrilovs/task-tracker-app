@@ -1,5 +1,5 @@
 <template>
-	<Teleport to="body">
+  <Teleport to="body">
     <div class="modal-overlay">
       <div class="submit-task-form">
         <h2 class="form-title">Submit task</h2>
@@ -21,11 +21,7 @@
 
           <div class="form-group">
             <label for="assign_to">Assign to</label>
-            <select
-              id="assign_to"
-              v-model="form.assignTo"
-              class="item-select"
-            >
+            <select id="assign_to" v-model="form.assignTo" class="item-select">
               <option value="">Unassigned</option>
               <option
                 v-for="availableUser in availableUsersFromApi"
@@ -43,16 +39,8 @@
 
           <div v-if="props.task.status" class="form-group">
             <label for="status">Status</label>
-            <select
-              id="status"
-              v-model="form.status"
-              class="item-select"
-            >
-              <option
-                v-for="status in taskStatusesFromApi"
-                :key="status"
-                :value="status"
-              >
+            <select id="status" v-model="form.status" class="item-select">
+              <option v-for="status in taskStatusesFromApi" :key="status" :value="status">
                 {{ status }}
               </option>
             </select>
@@ -69,17 +57,13 @@
             />
           </div>
 
+          <p v-if="fieldError.error" class="field-error">
+            {{ fieldError.error }}
+          </p>
+
           <div class="btn-group">
-            <button class="main-btn" type="submit">
-              Submit Task
-            </button>
-            <button
-              class="main-btn"
-              type="button"
-              @click="emit('cancel')"
-            >
-              Cancel
-            </button>
+            <button class="main-btn" type="submit">Submit Task</button>
+            <button class="main-btn" type="button" @click="emit('cancel')">Cancel</button>
           </div>
         </form>
       </div>
@@ -88,13 +72,14 @@
 </template>
 
 <script setup lang="ts">
+import { isAxiosError } from 'axios'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { createTask, fetchAvailableUsers, fetchStatusesToChange, updateTask } from '@/api/api'
 import { useUserStore } from '@/assets/store'
 import type { Task, TaskRequest, TaskStatus, User } from '@/assets/types'
 import { useAction } from '@/useAction'
 
-const emit = defineEmits<{ cancel: []; submitted: [] }>()
+const emit = defineEmits<{ cancel: []; submitted: []; conflict: [] }>()
 const props = defineProps<{ task: Partial<Task> }>()
 
 const userStore = useUserStore()
@@ -165,6 +150,7 @@ const isUnchanged = () =>
 // Автор задаётся только при создании; при обновлении возвращаем исходного автора без изменений
 const buildPayload = (): TaskRequest => ({
   id: form.id,
+  version: isUpdate.value ? props.task.version : undefined,
   title: normalize(form.title),
   description: normalize(form.description),
   assignTo: form.assignTo,
@@ -179,7 +165,21 @@ const handleSubmit = () => {
   }
 
   void run(async () => {
-    const task = await (isUpdate.value ? updateTask : createTask)(buildPayload())
+    let task: Task
+    try {
+      task = await (isUpdate.value ? updateTask : createTask)(buildPayload())
+    } catch (error) {
+      // 409: версия задачи устарела (оптимистичная блокировка), кто-то успел изменить её раньше
+      if (isUpdate.value && isAxiosError(error) && error.response?.status === 409) {
+        fieldError.value = {
+          error:
+            'This task was changed by someone else. The task list has been reloaded - close this window and open the task again.'
+        }
+        emit('conflict')
+        return
+      }
+      throw error
+    }
     emit('submitted')
     alert(`Task '${task.title}' ${isUpdate.value ? 'updated' : 'created'}`)
     emit('cancel')
