@@ -1,5 +1,5 @@
 import { reactive, ref } from 'vue'
-import type { FieldKey } from '@/register/fields'
+import type { FieldKey } from '@/user-registration/fields'
 import { register } from '@/api'
 import { useAction } from '@/useAction'
 

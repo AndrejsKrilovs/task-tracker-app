@@ -41,7 +41,7 @@ class RegistrationCommandTest {
   @BeforeEach
   void setUp() {
     registrationCommand.bootstrapProductOwner = Optional.empty();
-    request = new UserRegistrationRequest("username", "password", null, null, null);
+    request = new UserRegistrationRequest("username", "password");
     userEntity = new User();
     userEntity.setUsername("username");
     userEntity.setRole(UserRole.SOFTWARE_DEVELOPER);

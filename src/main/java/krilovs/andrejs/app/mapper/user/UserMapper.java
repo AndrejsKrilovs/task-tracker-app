@@ -10,6 +10,9 @@ import org.mapstruct.MappingConstants;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA)
 public interface UserMapper {
   @Mapping(target = "role", ignore = true)
+  @Mapping(target = "name", ignore = true)
+  @Mapping(target = "email", ignore = true)
+  @Mapping(target = "surname", ignore = true)
   @Mapping(target = "version", ignore = true)
   @Mapping(target = "password", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
