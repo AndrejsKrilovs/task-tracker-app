@@ -12,6 +12,7 @@
 
     <main class="main-content">
       <h1 class="main-title">{{ title }}</h1>
+      <Notice v-if="notice" type="ok">{{ notice }}</Notice>
       <slot />
     </main>
   </div>
@@ -21,7 +22,9 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { logout } from '@/api'
+import Notice from '@/components/Notice.vue'
 import AppHeader from '@/layout/AppHeader.vue'
+import { notice } from '@/notice'
 import { currentUser as user } from '@/session'
 
 defineProps<{ title: string; creating?: boolean }>()

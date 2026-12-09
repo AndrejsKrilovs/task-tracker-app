@@ -4,7 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-@Schema(description = "New task; status is always READY_FOR_DEVELOPMENT, author is the current user")
+@Schema(
+    description = "New task; status is always READY_FOR_DEVELOPMENT, author is the current user")
 public record TaskCreateRequest(
     @NotBlank(message = "Title is required")
         @Size(max = 100, message = "Title must be at most 100 characters")

@@ -28,7 +28,10 @@ public class BootstrapOwner {
 
   @Transactional
   void onStart(@Observes StartupEvent event) {
-    if (username.isEmpty() || password.isEmpty() || username.get().isBlank() || password.get().isBlank()) {
+    if (username.isEmpty()
+        || password.isEmpty()
+        || username.get().isBlank()
+        || password.get().isBlank()) {
       return;
     }
     if (userRepository.findByUsername(username.get()).isPresent()) {

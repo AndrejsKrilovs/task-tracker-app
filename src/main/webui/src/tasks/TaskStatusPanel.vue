@@ -12,12 +12,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { TaskStatus } from '@/types'
 import { statusColors, statusDescriptions } from '@/tasks/statuses'
 
-defineProps<{ status: TaskStatus }>()
+const props = defineProps<{ status: TaskStatus; collapseSignal?: number }>()
 const isOpen = ref(false)
+
+watch(
+  () => props.collapseSignal,
+  () => (isOpen.value = false)
+)
 </script>
 
 <style scoped lang="scss">

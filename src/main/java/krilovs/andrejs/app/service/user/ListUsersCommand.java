@@ -28,7 +28,8 @@ public class ListUsersCommand
             ? userRepository.findAll()
             : userRepository.findByUsername(input.actor()).stream();
     var result = users.map(userMapper::toDto).toList();
-    log.info("Returned {}", result.size() == 1 ? "single user" : "%d users".formatted(result.size()));
+    log.info(
+        "Returned {}", result.size() == 1 ? "single user" : "%d users".formatted(result.size()));
     return result;
   }
 }

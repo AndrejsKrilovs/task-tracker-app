@@ -19,6 +19,7 @@
 import { onMounted, ref } from 'vue'
 import Notice from '@/components/Notice.vue'
 import PageLayout from '@/layout/PageLayout.vue'
+import { showNotice } from '@/notice'
 import { useUserProfiles } from '@/profiles/controller'
 import UserCard from '@/profiles/UserCard.vue'
 import UserModal from '@/profiles/UserModal.vue'
@@ -30,6 +31,7 @@ const editing = ref<User | null>(null)
 const onSaved = (updated: User) => {
   replaceUser(updated)
   editing.value = null
+  showNotice(`User ${updated.username} updated`)
 }
 
 const onRemove = (user: User) => {

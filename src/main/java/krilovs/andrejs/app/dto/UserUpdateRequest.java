@@ -12,13 +12,15 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 @Schema(description = "Only changed fields; absent field is kept, blank value clears it")
 public record UserUpdateRequest(
     @Pattern(
-            regexp = "^(PRODUCT_OWNER|BUSINESS_ANALYST|SCRUM_MASTER|SOFTWARE_DEVELOPER|QA_SPECIALIST)?$",
+            regexp =
+                "^(PRODUCT_OWNER|BUSINESS_ANALYST|SCRUM_MASTER|SOFTWARE_DEVELOPER|QA_SPECIALIST)?$",
             message = "Invalid role")
         @Schema(
             nullable = true,
             title = "User role",
             description =
-                "Only product owner, business analyst and scrum master can change it; blank removes the role")
+                "Only product owner, business analyst and scrum master can change it; blank removes"
+                    + " the role")
         String role,
     @Email(message = "Invalid email format")
         @Size(max = 100, message = "Email must be at most 100 characters")

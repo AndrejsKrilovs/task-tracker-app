@@ -17,7 +17,12 @@
     </Field>
 
     <Field label="Assign to" :error="errors.assignedTo">
-      <select v-model="form.assignedTo" name="assignedTo" class="item-select"></select>
+      <select v-model="form.assignedTo" name="assignedTo" class="item-select">
+        <option value="">Unassigned</option>
+        <option v-for="assignee in assignees" :key="assignee.username" :value="assignee.username">
+          {{ [assignee.name, assignee.surname].filter(Boolean).join(' ') || assignee.username }}
+        </option>
+      </select>
     </Field>
 
     <Field label="Description" :error="errors.description">
@@ -33,18 +38,40 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue'
-import { createTask } from '@/api'
+import { computed, reactive, ref, watch } from 'vue'
+import { createTask, fetchAssignees } from '@/api'
 import Field from '@/components/Field.vue'
 import FormModal from '@/components/FormModal.vue'
 import Notice from '@/components/Notice.vue'
+import type { Assignee, TaskStatus } from '@/types'
 import { useAction } from '@/useAction'
 
-const props = defineProps<{ task?: { status?: string } }>()
+const props = defineProps<{ task?: { status?: TaskStatus } }>()
 const emit = defineEmits<{ cancel: []; created: [] }>()
-const form = reactive({ title: '', status: props.task?.status ?? '', assignedTo: '', description: '' })
+const form = reactive({
+  title: '',
+  status: (props.task?.status ?? '') as TaskStatus | '',
+  assignedTo: '',
+  description: ''
+})
 
 const { busy, errors, run } = useAction()
+
+// новая задача всегда создаётся в READY_FOR_DEVELOPMENT
+const status = computed<TaskStatus>(() => form.status || 'READY_FOR_DEVELOPMENT')
+const assignees = ref<Assignee[]>([])
+
+// исполнители зависят от статуса: при его смене список и выбор обновляются
+watch(
+  status,
+  async (value) => {
+    await run(async () => {
+      assignees.value = await fetchAssignees(value)
+    })
+    if (!assignees.value.some((assignee) => assignee.username === form.assignedTo)) form.assignedTo = ''
+  },
+  { immediate: true }
+)
 
 const submit = () =>
   run(async () => {

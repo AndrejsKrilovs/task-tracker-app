@@ -32,12 +32,11 @@ public class DeleteUserCommand implements ServiceCommand<DeleteUserCommand.Input
     try {
       if (userRepository.delete(input.username()) == 0) {
         throw new UserNotFoundException(
-          "User with username '%s' not found".formatted(input.username()));
+            "User with username '%s' not found".formatted(input.username()));
       }
       log.info("User '{}' deleted", input.username());
       return null;
-    }
-    catch (PersistenceException e) {
+    } catch (PersistenceException e) {
       log.warn("User '{}' is assigned to some tasks", input.username());
       throw new UserInUseException(
           "User '%s' cannot be deleted: it has related tasks".formatted(input.username()));

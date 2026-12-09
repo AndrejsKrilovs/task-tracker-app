@@ -6,17 +6,23 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
+import java.util.List;
+import krilovs.andrejs.app.dto.AssigneeResponse;
 import krilovs.andrejs.app.dto.TaskCreateRequest;
+import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
 import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.task.CreateTaskCommand;
+import krilovs.andrejs.app.service.task.ListAssigneesCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -57,5 +63,27 @@ public class TaskFacade {
             CreateTaskCommand.class,
             new CreateTaskCommand.Input(jwt.getName(), TokenService.roleOf(jwt), request));
     return Response.status(Response.Status.CREATED).entity(result).build();
+  }
+
+  @GET
+  @Authenticated
+  @Path("/assignees")
+  @Operation(
+      summary = "Assignees for a task status",
+      description = "Users whose roles work with tasks in the status; for roles that create tasks")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "200", description = "Possible assignees"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(responseCode = "403", description = "Role cannot assign tasks")
+      })
+  public List<AssigneeResponse> listAssignees(
+      @Context SecurityContext securityContext,
+      @QueryParam("status") @NotNull(message = "Status should be defined") TaskStatus status) {
+    log.info("Requested to get users whom to assign task");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    return executor.run(
+        ListAssigneesCommand.class,
+        new ListAssigneesCommand.Input(TokenService.roleOf(jwt), status));
   }
 }

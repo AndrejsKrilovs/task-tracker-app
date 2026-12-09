@@ -71,3 +71,10 @@ export interface TaskCreateRequest {
   description?: string
   assignedTo?: string
 }
+
+/** Пользователь, которого можно назначить исполнителем задачи. */
+export interface Assignee {
+  username: string
+  name?: string
+  surname?: string
+}

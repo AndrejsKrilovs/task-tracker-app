@@ -1,5 +1,6 @@
 package krilovs.andrejs.app.mapper.user;
 
+import krilovs.andrejs.app.dto.AssigneeResponse;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.entity.User;
@@ -24,4 +25,6 @@ public interface UserMapper {
   @Mapping(target = "availableStatuses", ignore = true)
   @Mapping(target = "lastLoginAt", source = "updatedAt")
   UserResponse toDto(User user);
+
+  AssigneeResponse toAssignee(User user);
 }

@@ -59,3 +59,14 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_user_version
+  - changeSet:
+      id: 005-create-user-role-index
+      author: Andrejs Krilovs
+      changes:
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: user_table
+            indexName: idx_user_role
+            columns:
+              - column:
+                  name: ut_role

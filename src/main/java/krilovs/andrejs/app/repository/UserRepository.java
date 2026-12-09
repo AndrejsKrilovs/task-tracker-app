@@ -3,14 +3,14 @@ package krilovs.andrejs.app.repository;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.StringJoiner;
 import java.util.stream.Stream;
-
 import krilovs.andrejs.app.entity.User;
+import krilovs.andrejs.app.entity.UserRole;
 
 @RequestScoped
 public class UserRepository {
@@ -27,6 +27,13 @@ public class UserRepository {
 
   public Stream<User> findAll() {
     return entityManager.createQuery("from User order by username", User.class).getResultStream();
+  }
+
+  public Stream<User> findByRoles(Collection<UserRole> roles) {
+    return entityManager
+        .createQuery("from User where role in :roles order by username", User.class)
+        .setParameter("roles", roles)
+        .getResultStream();
   }
 
   public Integer update(String username, Map<String, Object> changes) {
