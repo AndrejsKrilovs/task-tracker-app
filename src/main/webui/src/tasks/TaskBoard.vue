@@ -13,16 +13,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchMe, logout } from '@/api'
-import type { User } from '@/types'
+import { logout } from '@/api'
+import { currentUser as user } from '@/session'
 import AppHeader from '@/tasks/AppHeader.vue'
 import NoRolePanel from '@/tasks/NoRolePanel.vue'
 import TaskStatusPanel from '@/tasks/TaskStatusPanel.vue'
 
 const router = useRouter()
-const user = ref<User | null>(null)
 
 const displayName = computed(() =>
   user.value ? [user.value.name, user.value.surname].filter(Boolean).join(' ') || user.value.username : 'Guest'
@@ -32,18 +31,9 @@ const onLogout = async () => {
   try {
     await logout()
   } finally {
-    // токен мог уже истечь (401): на логин уходим в любом случае
     await router.push('/login')
   }
 }
-
-onMounted(async () => {
-  try {
-    user.value = await fetchMe()
-  } catch {
-    await router.push('/login')
-  }
-})
 </script>
 
 <style scoped lang="scss">

@@ -156,6 +156,7 @@ public class UserFacade {
         @APIResponse(responseCode = "401", description = "Not logged in or token expired")
       })
   public Response logout(@Context SecurityContext securityContext) {
+    log.info("Requested to logout");
     executor.run(LogoutCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
     return Response.noContent().cookie(authCookie("", 0)).build();
   }
