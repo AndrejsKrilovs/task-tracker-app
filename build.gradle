@@ -119,8 +119,10 @@ spotless {
     java {
         target 'src/*/java/**/*.java'
         googleJavaFormat('2.0.0').reflowLongStrings()
+        removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()
+        toggleOffOn()
     }
 }
 

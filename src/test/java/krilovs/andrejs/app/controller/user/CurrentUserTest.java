@@ -38,7 +38,23 @@ class CurrentUserTest {
   @AfterEach
   @Transactional
   void tearDown() {
+    entityManager.createNativeStatement("delete from test.revoked_token_table").execute();
     entityManager.createNativeStatement("delete from test.user_table").execute();
+  }
+
+  @Test
+  void shouldRejectTokenAfterLogout() {
+    var token =
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(new UserLoginRequest("username", "password"))
+            .post("/login")
+            .then()
+            .extract()
+            .cookie("auth_token");
+
+    RestAssured.given().cookie("auth_token", token).post("/logout").then().statusCode(204);
+    RestAssured.given().cookie("auth_token", token).get("/me").then().statusCode(401);
   }
 
   @Test

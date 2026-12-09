@@ -2,6 +2,8 @@ package krilovs.andrejs.app.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
+import java.util.List;
+import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.entity.UserRole;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
@@ -28,4 +30,10 @@ public record UserResponse(
             readOnly = true,
             title = "Date when user last logged in",
             description = "Date when user last logged in")
-        Instant lastLoginAt) {}
+        Instant lastLoginAt,
+    @Schema(
+            readOnly = true,
+            title = "Available task statuses",
+            description =
+                "Task statuses the user role can work with; empty until a role is assigned")
+        List<TaskStatus> availableStatuses) {}

@@ -4,10 +4,10 @@ import io.smallrye.jwt.build.Jwt;
 import io.smallrye.jwt.build.JwtClaimsBuilder;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.entity.User;
@@ -21,8 +21,8 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 public class TokenService {
   private static final Map<UserRole, List<TaskStatus>> ROLE_STATUSES =
       Map.of(
-          UserRole.PRODUCT_OWNER, Arrays.asList(TaskStatus.values()),
-          UserRole.SCRUM_MASTER, Arrays.asList(TaskStatus.values()),
+          UserRole.PRODUCT_OWNER, List.of(TaskStatus.values()),
+          UserRole.SCRUM_MASTER, List.of(TaskStatus.values()),
           UserRole.BUSINESS_ANALYST,
               List.of(TaskStatus.READY_FOR_DEVELOPMENT, TaskStatus.COMPLETED),
           UserRole.SOFTWARE_DEVELOPER,
@@ -40,6 +40,7 @@ public class TokenService {
         Jwt.claims()
             .issuer("task-tracker-app")
             .subject(user.getUsername())
+            .claim(Claims.jti.name(), UUID.randomUUID().toString())
             .groups(user.getRole() == null ? Set.of() : Set.of(user.getRole().name()));
 
     putIfPresent(claims, Claims.email.name(), user.getEmail());
@@ -61,7 +62,8 @@ public class TokenService {
         jwt.getClaim(Claims.given_name.name()),
         jwt.getClaim(Claims.family_name.name()),
         instantClaim(jwt, "created_at"),
-        instantClaim(jwt, "updated_at"));
+        instantClaim(jwt, "updated_at"),
+        ROLE_STATUSES.getOrDefault(role, List.of()));
   }
 
   // claim(name, null) падает с NullPointerException: пустые значения в токен не пишем

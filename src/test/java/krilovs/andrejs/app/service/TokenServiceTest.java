@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Set;
+import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -62,6 +63,7 @@ class TokenServiceTest {
     Assertions.assertEquals("username", response.username());
     Assertions.assertEquals(UserRole.PRODUCT_OWNER, response.role());
     Assertions.assertEquals(Instant.ofEpochSecond(1_700_000_000L), response.createdAt());
+    Assertions.assertEquals(TaskStatus.values().length, response.availableStatuses().size());
   }
 
   private static String payloadOf(String token) {

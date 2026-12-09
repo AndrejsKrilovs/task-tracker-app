@@ -53,3 +53,8 @@ CREATE TABLE IF NOT EXISTS test.task_history_table (
   CONSTRAINT fk_history_task       FOREIGN KEY (tht_task_id)    REFERENCES test.task_table(tt_id),
   CONSTRAINT fk_history_changed_by FOREIGN KEY (tht_changed_by) REFERENCES test.user_table(ut_username)
 );
+
+CREATE TABLE IF NOT EXISTS test.revoked_token_table (
+  rt_jti         VARCHAR(36) CONSTRAINT pk_revoked_token_table PRIMARY KEY,
+  rt_expires_at  TIMESTAMP WITH TIME ZONE CONSTRAINT nn_revoked_token_expires_at NOT NULL
+);
