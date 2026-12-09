@@ -4,7 +4,6 @@
       <h2 class="form-title">Welcome form</h2>
 
       <Notice v-if="errors.error" type="error">{{ errors.error }}</Notice>
-      <Notice v-if="notice" type="ok">{{ notice }}</Notice>
 
       <Field v-for="field in loginFields" :key="field.key" :label="field.label" :error="errors[field.key]">
         <input
@@ -32,7 +31,7 @@ import Notice from '@/components/Notice.vue'
 import { loginFields } from '@/user-login/fields'
 import { useLoginForm } from '@/user-login/controller'
 
-const { form, notice, busy, errors, submit } = useLoginForm()
+const { form, busy, errors, submit } = useLoginForm()
 </script>
 
 <style scoped lang="scss">

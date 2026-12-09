@@ -23,6 +23,7 @@ import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
 import krilovs.andrejs.app.service.user.CurrentUserCommand;
 import krilovs.andrejs.app.service.user.LoginCommand;
+import krilovs.andrejs.app.service.user.LogoutCommand;
 import krilovs.andrejs.app.service.user.RegistrationCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -116,15 +117,7 @@ public class UserFacade {
       @Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
     log.info("Requested to authenticate user");
     var result = executor.run(LoginCommand.class, request);
-    var cookie =
-        new NewCookie.Builder("auth_token")
-            .value(result)
-            .path("/")
-            .httpOnly(true)
-            .secure(cookieSecure)
-            .sameSite(NewCookie.SameSite.STRICT)
-            .maxAge(tokenLifespan)
-            .build();
+    var cookie = authCookie(result, tokenLifespan);
     return Response.noContent().cookie(cookie).build();
   }
 
@@ -148,5 +141,33 @@ public class UserFacade {
   public UserResponse currentUser(@Context SecurityContext securityContext) {
     return executor.run(
         CurrentUserCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
+  }
+
+  @POST
+  @Authenticated
+  @Path("/logout")
+  @Consumes(MediaType.WILDCARD)
+  @Operation(
+      summary = "User logout",
+      description = "Revokes the token and clears the auth_token cookie")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "Token revoked, cookie cleared"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+      })
+  public Response logout(@Context SecurityContext securityContext) {
+    executor.run(LogoutCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
+    return Response.noContent().cookie(authCookie("", 0)).build();
+  }
+
+  private NewCookie authCookie(String value, int maxAge) {
+    return new NewCookie.Builder("auth_token")
+        .value(value)
+        .path("/")
+        .httpOnly(true)
+        .secure(cookieSecure)
+        .sameSite(NewCookie.SameSite.STRICT)
+        .maxAge(maxAge)
+        .build();
   }
 }

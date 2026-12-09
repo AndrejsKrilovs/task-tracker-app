@@ -9,3 +9,5 @@ export const register = async (request: RegistrationRequest) => (await http.post
 export const fetchMe = async () => (await http.get<User>('/users/me')).data
 
 export const login = (request: LoginRequest) => http.post('/users/login', request)
+
+export const logout = () => http.post('/users/logout')

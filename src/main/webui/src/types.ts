@@ -1,6 +1,16 @@
 /** Роль пользователя: значения enum UserRole на бэкенде. */
 export type UserRole = 'PRODUCT_OWNER' | 'BUSINESS_ANALYST' | 'SCRUM_MASTER' | 'SOFTWARE_DEVELOPER' | 'QA_SPECIALIST'
 
+/** Статус задачи: значения enum TaskStatus на бэкенде. */
+export type TaskStatus =
+  | 'READY_FOR_DEVELOPMENT'
+  | 'IN_DEVELOPMENT'
+  | 'CODE_REVIEW'
+  | 'READY_FOR_TEST'
+  | 'IN_TESTING'
+  | 'REOPEN'
+  | 'COMPLETED'
+
 /** Тело POST /users/register. Длины совпадают с бэкендом. */
 export interface RegistrationRequest {
   username: string
@@ -18,6 +28,9 @@ export interface User {
   name?: string
   surname?: string
   createdAt?: string
+  lastLoginAt?: string
+  /** Статусы задач, с которыми работает роль; пусто, пока роль не назначена. */
+  availableStatuses: TaskStatus[]
 }
 
 /** Тело ошибки бэкенда (ExceptionResponse). message - строка или {"поле": "сообщение"} для валидации. */
