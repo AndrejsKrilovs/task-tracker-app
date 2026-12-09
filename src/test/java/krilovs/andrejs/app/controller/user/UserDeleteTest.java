@@ -64,15 +64,14 @@ class UserDeleteTest {
   void shouldReturnConflictWhenUserHasTasks() {
     var token = loginAs("owner");
     QuarkusTransaction.requiringNew()
-        .run(
-            () ->
-                entityManager
-                    .createNativeStatement(
-                        """
-                        insert into test.task_table (tt_title, tt_status, tt_created_by, tt_created_at, tt_updated_at)
-                        values ('task', 'COMPLETED', 'dev', now(), now())
-                        """)
-                    .execute());
+        .run(() ->
+            entityManager
+                .createNativeStatement(
+                    """
+                    insert into test.task_table (tt_title, tt_status, tt_created_by, tt_created_at, tt_updated_at)
+                    values ('task', 'COMPLETED', 'dev', now(), now())
+                    """)
+                .execute());
 
     delete(token, "dev").statusCode(409);
   }

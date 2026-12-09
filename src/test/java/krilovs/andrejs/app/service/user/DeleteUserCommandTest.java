@@ -54,11 +54,11 @@ class DeleteUserCommandTest {
 
   static Stream<Arguments> forbidden() {
     return Stream.of(
-      // не менеджеры: без роли и обычные роли
-      Arguments.of("dev", null, "owner"),
-      Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "owner"),
-      Arguments.of("dev", UserRole.QA_SPECIALIST, "owner"),
-      // менеджер не может удалить себя
-      Arguments.of("owner", UserRole.PRODUCT_OWNER, "owner"));
+        // не менеджеры: без роли и обычные роли
+        Arguments.of("dev", null, "owner"),
+        Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "owner"),
+        Arguments.of("dev", UserRole.QA_SPECIALIST, "owner"),
+        // менеджер не может удалить себя
+        Arguments.of("owner", UserRole.PRODUCT_OWNER, "owner"));
   }
 }

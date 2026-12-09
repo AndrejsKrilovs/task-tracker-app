@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @TestHTTPEndpoint(TaskFacade.class)
 class TaskCreateTest {
-  static final String LOGIN = "/api/v1/task-tracker/users/login";
+  static final String USERS = "/api/v1/task-tracker/users";
 
   @Inject EntityManager entityManager;
 
@@ -84,10 +84,12 @@ class TaskCreateTest {
   }
 
   private String loginAs(String username) {
+    // @TestHTTPEndpoint задаёт basePath /tasks, поэтому для логина он переопределяется
     return RestAssured.given()
+        .basePath(USERS)
         .contentType(ContentType.JSON)
         .body(new UserLoginRequest(username, "password"))
-        .post(LOGIN)
+        .post("/login")
         .then()
         .statusCode(204)
         .extract()

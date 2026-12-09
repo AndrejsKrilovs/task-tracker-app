@@ -64,10 +64,13 @@ class UpdateUserCommandTest {
 
   static Stream<Arguments> updates() {
     return Stream.of(
-      Arguments.of(
-        "owner", UserRole.PRODUCT_OWNER, "QA_SPECIALIST", changesWithRole(UserRole.QA_SPECIALIST)),
-      Arguments.of("owner", UserRole.PRODUCT_OWNER, " ", changesWithRole(null)),
-      Arguments.of("owner", UserRole.PRODUCT_OWNER, null, changes()),
-      Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "QA_SPECIALIST", changes()));
+        Arguments.of(
+            "owner",
+            UserRole.PRODUCT_OWNER,
+            "QA_SPECIALIST",
+            changesWithRole(UserRole.QA_SPECIALIST)),
+        Arguments.of("owner", UserRole.PRODUCT_OWNER, " ", changesWithRole(null)),
+        Arguments.of("owner", UserRole.PRODUCT_OWNER, null, changes()),
+        Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "QA_SPECIALIST", changes()));
   }
 }

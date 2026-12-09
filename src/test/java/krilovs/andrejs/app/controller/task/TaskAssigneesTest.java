@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @TestHTTPEndpoint(TaskFacade.class)
 class TaskAssigneesTest {
-  static final String LOGIN = "/api/v1/task-tracker/users/login";
+  static final String USERS = "/api/v1/task-tracker/users";
 
   @Inject EntityManager entityManager;
 
@@ -42,9 +42,18 @@ class TaskAssigneesTest {
 
   @Test
   void shouldReturnUsersWorkingWithStatus() {
-    list("owner", "IN_TESTING")
+    list("owner")
         .statusCode(200)
         .body("username", Matchers.containsInAnyOrder("owner", "qa"));
+  }
+
+  @Test
+  void shouldReturnBadRequestWithoutStatus() {
+    RestAssured.given()
+        .cookie("auth_token", loginAs("owner"))
+        .get("/assignees")
+        .then()
+        .statusCode(400);
   }
 
   @Test
@@ -54,22 +63,24 @@ class TaskAssigneesTest {
 
   @Test
   void shouldReturnForbiddenForDeveloper() {
-    list("dev", "IN_TESTING").statusCode(403);
+    list("dev").statusCode(403);
   }
 
-  private ValidatableResponse list(String username, String status) {
+  private ValidatableResponse list(String username) {
     return RestAssured.given()
         .cookie("auth_token", loginAs(username))
-        .queryParam("status", status)
+        .queryParam("status", "IN_TESTING")
         .get("/assignees")
         .then();
   }
 
   private String loginAs(String username) {
+    // @TestHTTPEndpoint задаёт basePath /tasks, поэтому для логина он переопределяется
     return RestAssured.given()
+        .basePath(USERS)
         .contentType(ContentType.JSON)
         .body(new UserLoginRequest(username, "password"))
-        .post(LOGIN)
+        .post("/login")
         .then()
         .statusCode(204)
         .extract()

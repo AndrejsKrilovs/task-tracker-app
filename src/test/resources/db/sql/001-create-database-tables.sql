@@ -58,3 +58,5 @@ CREATE TABLE IF NOT EXISTS test.revoked_token_table (
   rt_jti         VARCHAR(36) CONSTRAINT pk_revoked_token_table PRIMARY KEY,
   rt_expires_at  TIMESTAMP WITH TIME ZONE CONSTRAINT nn_revoked_token_expires_at NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_user_role ON test.user_table(ut_role);

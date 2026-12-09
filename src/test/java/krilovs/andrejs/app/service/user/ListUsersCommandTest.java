@@ -2,7 +2,6 @@ package krilovs.andrejs.app.service.user;
 
 import java.util.Optional;
 import java.util.stream.Stream;
-
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.user.UserMapper;
@@ -30,7 +29,8 @@ class ListUsersCommandTest {
   void shouldReturnAllUsersForManager() {
     Mockito.when(userRepository.findAll()).thenReturn(Stream.of(new User(), new User()));
 
-    var result = listUsersCommand.execute(new ListUsersCommand.Input("actor", UserRole.SCRUM_MASTER));
+    var result =
+        listUsersCommand.execute(new ListUsersCommand.Input("actor", UserRole.SCRUM_MASTER));
     Assertions.assertEquals(2, result.size());
     Mockito.verify(userRepository, Mockito.never()).findByUsername("actor");
   }
