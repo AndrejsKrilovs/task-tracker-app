@@ -47,4 +47,11 @@ public class UserRepository {
         .setParameter("username", username)
         .execute();
   }
+
+  public int delete(String username) {
+    return entityManager
+        .createStatement("delete from User where username = :username")
+        .setParameter("username", username)
+        .execute();
+  }
 }

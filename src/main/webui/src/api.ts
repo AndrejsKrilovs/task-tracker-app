@@ -16,3 +16,5 @@ export const fetchUsers = async () => (await http.get<User[]>('/users')).data
 
 export const updateUser = (username: string, request: UserUpdateRequest) =>
   http.patch(`/users/${encodeURIComponent(username)}`, request)
+
+export const deleteUser = (username: string) => http.delete(`/users/${encodeURIComponent(username)}`)

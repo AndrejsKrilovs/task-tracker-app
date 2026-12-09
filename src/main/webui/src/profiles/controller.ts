@@ -1,5 +1,5 @@
 import { computed, reactive, ref } from 'vue'
-import { fetchUsers, updateUser } from '@/api'
+import { deleteUser, fetchUsers, updateUser } from '@/api'
 import type { User, UserRole, UserUpdateRequest } from '@/types'
 import { useAction } from '@/useAction'
 
@@ -12,11 +12,19 @@ export const useUserProfiles = () => {
       users.value = await fetchUsers()
     })
 
+  const { errors: removeErrors, run: remove } = useAction()
+
+  const removeUser = (user: User) =>
+    remove(async () => {
+      await deleteUser(user.username)
+      users.value = (users.value ?? []).filter((item) => item.username !== user.username)
+    })
+
   const replaceUser = (updated: User) => {
     users.value = (users.value ?? []).map((item) => (item.username === updated.username ? updated : item))
   }
 
-  return { users, loading, loadErrors, loadUsers, replaceUser }
+  return { users, loading, loadErrors, removeErrors, loadUsers, replaceUser, removeUser }
 }
 
 const orUndefined = (value: string) => value.trim() || undefined

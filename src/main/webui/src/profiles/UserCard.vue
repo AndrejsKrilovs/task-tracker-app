@@ -1,5 +1,8 @@
 <template>
   <div class="user-card" @click="emit('edit', user)">
+    <button v-if="canDelete" class="delete-btn" aria-label="Delete user" @click.stop="emit('remove', user)">
+      &times;
+    </button>
     <h3>{{ user.username }}</h3>
     <dl class="fields">
       <div v-for="row in rows" :key="row.label" class="field-row">
@@ -13,10 +16,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { roleOptions } from '@/profiles/roles'
+import { currentUser } from '@/session'
 import type { User } from '@/types'
 
 const props = defineProps<{ user: User }>()
-const emit = defineEmits<{ edit: [user: User] }>()
+const emit = defineEmits<{ edit: [user: User]; remove: [user: User] }>()
+
+// крестик у тех, кто редактирует всех; себя удалить нельзя
+const canDelete = computed(
+  () => !!currentUser.value?.canManageUsers && props.user.username !== currentUser.value.username
+)
 
 const date = (value?: string) => (value ? new Date(value).toLocaleString() : '')
 
@@ -39,6 +48,7 @@ const rows = computed(() => [
   padding: 1rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   cursor: pointer;
+  position: relative;
   width: max-content;
   min-width: 230px;
   max-width: 100%;
@@ -70,6 +80,22 @@ const rows = computed(() => [
   dd {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+}
+
+.delete-btn {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: #a0aec0;
+  cursor: pointer;
+
+  &:hover {
+    color: #e53e3e;
   }
 }
 </style>

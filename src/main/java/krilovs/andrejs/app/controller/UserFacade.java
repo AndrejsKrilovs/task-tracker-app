@@ -8,6 +8,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
@@ -27,6 +28,7 @@ import krilovs.andrejs.app.dto.UserUpdateRequest;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
 import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.user.CurrentUserCommand;
+import krilovs.andrejs.app.service.user.DeleteUserCommand;
 import krilovs.andrejs.app.service.user.ListUsersCommand;
 import krilovs.andrejs.app.service.user.LoginCommand;
 import krilovs.andrejs.app.service.user.LogoutCommand;
@@ -186,8 +188,8 @@ public class UserFacade {
   }
 
   @PATCH
-  @Path("/{username}")
   @Authenticated
+  @Path("/{username}")
   @Operation(
       summary = "Update user",
       description =
@@ -208,6 +210,27 @@ public class UserFacade {
     executor.run(
         UpdateUserCommand.class,
         new UpdateUserCommand.Input(jwt.getName(), TokenService.roleOf(jwt), username, request));
+    return Response.noContent().build();
+  }
+
+  @DELETE
+  @Authenticated
+  @Path("/{username}")
+  @Operation(summary = "Delete user", description = "Managers delete any other user")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "User deleted"),
+        @APIResponse(responseCode = "403", description = "Not a manager or deleting yourself"),
+        @APIResponse(responseCode = "404", description = "User not found"),
+        @APIResponse(responseCode = "409", description = "User has related tasks")
+      })
+  public Response deleteUser(
+      @Context SecurityContext securityContext, @PathParam("username") String username) {
+    log.info("Requested to delete user");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    executor.run(
+        DeleteUserCommand.class,
+        new DeleteUserCommand.Input(jwt.getName(), TokenService.roleOf(jwt), username));
     return Response.noContent().build();
   }
 

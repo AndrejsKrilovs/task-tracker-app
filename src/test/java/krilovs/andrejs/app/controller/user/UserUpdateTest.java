@@ -43,7 +43,6 @@ class UserUpdateTest {
     var token = loginAs("owner");
 
     patch(token, "dev", Map.of("email", "dev@test.email")).statusCode(204);
-
     RestAssured.given()
         .cookie("auth_token", token)
         .get()

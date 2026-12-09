@@ -2,10 +2,11 @@
   <PageLayout title="User profiles">
     <section class="roles-panel">
       <Notice v-if="loadErrors.error" type="error">{{ loadErrors.error }}</Notice>
+      <Notice v-if="removeErrors.error" type="error">{{ removeErrors.error }}</Notice>
       <p v-if="loading" class="subtitle">Loading users...</p>
 
       <div v-else-if="users && users.length > 0" class="user-list">
-        <UserCard v-for="user in users" :key="user.username" :user="user" @edit="editing = $event" />
+        <UserCard v-for="user in users" :key="user.username" :user="user" @edit="editing = $event" @remove="onRemove" />
       </div>
       <p v-else-if="users && !loadErrors.error" class="subtitle">No users found.</p>
     </section>
@@ -23,12 +24,16 @@ import UserCard from '@/profiles/UserCard.vue'
 import UserModal from '@/profiles/UserModal.vue'
 import type { User } from '@/types'
 
-const { users, loading, loadErrors, loadUsers, replaceUser } = useUserProfiles()
+const { users, loading, loadErrors, removeErrors, loadUsers, replaceUser, removeUser } = useUserProfiles()
 const editing = ref<User | null>(null)
 
 const onSaved = (updated: User) => {
   replaceUser(updated)
   editing.value = null
+}
+
+const onRemove = (user: User) => {
+  if (window.confirm(`Delete user ${user.username}?`)) void removeUser(user)
 }
 
 onMounted(loadUsers)
