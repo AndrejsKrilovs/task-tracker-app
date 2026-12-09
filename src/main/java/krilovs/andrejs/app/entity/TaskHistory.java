@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -63,4 +64,10 @@ public class TaskHistory extends BaseEntity {
   @JoinColumn(name = "tht_task_id")
   @ManyToOne(fetch = FetchType.LAZY)
   Task task;
+
+  @PreUpdate
+  @Override
+  protected void onUpdate() {
+    super.onUpdate();
+  }
 }

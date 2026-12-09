@@ -4,7 +4,10 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
+import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.StringJoiner;
 import java.util.stream.Stream;
 
 import krilovs.andrejs.app.entity.User;
@@ -24,5 +27,24 @@ public class UserRepository {
 
   public Stream<User> findAll() {
     return entityManager.createQuery("from User order by username", User.class).getResultStream();
+  }
+
+  public Integer update(String username, Map<String, Object> changes) {
+    var hql = new StringJoiner(", ", "update User set ", " where username = :username");
+    changes.keySet().forEach(field -> hql.add(field + " = :" + field));
+    hql.add("version = version + 1");
+
+    var statement = entityManager.createStatement(hql.toString());
+    changes.forEach(statement::setParameter);
+    return statement.setParameter("username", username).execute();
+  }
+
+  /** updatedAt пользователя - время последнего выхода; другие правки его не трогают. */
+  public void touchUpdatedAt(String username) {
+    entityManager
+        .createStatement("update User set updatedAt = :now where username = :username")
+        .setParameter("now", Instant.now())
+        .setParameter("username", username)
+        .execute();
   }
 }

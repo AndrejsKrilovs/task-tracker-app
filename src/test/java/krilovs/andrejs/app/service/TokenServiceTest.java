@@ -12,6 +12,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.mockito.Mockito;
 
 class TokenServiceTest {
@@ -65,6 +68,22 @@ class TokenServiceTest {
     Assertions.assertEquals(Instant.ofEpochSecond(1_700_000_000L), response.createdAt());
     Assertions.assertEquals(TaskStatus.values().length, response.availableStatuses().size());
     Assertions.assertTrue(response.canManageUsers());
+  }
+
+  @NullSource
+  @ParameterizedTest
+  @EnumSource(
+      value = UserRole.class,
+      names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
+  void shouldNotAllowManagingUsersWithoutManagerRole(UserRole role) {
+    var jwt = Mockito.mock(JsonWebToken.class);
+    Mockito.when(jwt.getGroups()).thenReturn(role == null ? Set.of() : Set.of(role.name()));
+
+    var response = tokenService.fromToken(jwt);
+    Assertions.assertEquals(role, response.role());
+    Assertions.assertFalse(response.canManageUsers());
+    // пока роль не назначена, статусов нет (поле не попадает в JSON)
+    Assertions.assertEquals(role == null, response.availableStatuses() == null);
   }
 
   private static String payloadOf(String token) {

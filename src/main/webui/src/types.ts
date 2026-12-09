@@ -59,3 +59,6 @@ export interface LoginRequest {
   username: string
   password: string
 }
+
+/** Тело PATCH /users/{username}: только изменённые поля, пустая строка очищает значение. */
+export type UserUpdateRequest = Partial<Record<'role' | 'email' | 'name' | 'surname', string>>

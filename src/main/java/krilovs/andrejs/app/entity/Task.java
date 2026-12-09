@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -53,4 +54,10 @@ public class Task extends BaseEntity {
   @JoinColumn(name = "tt_assigned_to")
   @ManyToOne(fetch = FetchType.LAZY)
   User assignedTo;
+
+  @PreUpdate
+  @Override
+  protected void onUpdate() {
+    super.onUpdate();
+  }
 }

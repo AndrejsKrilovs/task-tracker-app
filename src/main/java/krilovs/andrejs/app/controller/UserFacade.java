@@ -9,7 +9,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
@@ -21,6 +23,7 @@ import krilovs.andrejs.app.dto.ExceptionResponse;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
+import krilovs.andrejs.app.dto.UserUpdateRequest;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
 import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.user.CurrentUserCommand;
@@ -28,6 +31,7 @@ import krilovs.andrejs.app.service.user.ListUsersCommand;
 import krilovs.andrejs.app.service.user.LoginCommand;
 import krilovs.andrejs.app.service.user.LogoutCommand;
 import krilovs.andrejs.app.service.user.RegistrationCommand;
+import krilovs.andrejs.app.service.user.UpdateUserCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -179,6 +183,32 @@ public class UserFacade {
     var jwt = (JsonWebToken) securityContext.getUserPrincipal();
     return executor.run(
         ListUsersCommand.class, new ListUsersCommand.Input(jwt.getName(), TokenService.roleOf(jwt)));
+  }
+
+  @PATCH
+  @Path("/{username}")
+  @Authenticated
+  @Operation(
+      summary = "Update user",
+      description =
+          "Managers update any user and roles, other roles only their own email, name and surname")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "User updated"),
+        @APIResponse(responseCode = "400", description = "Incorrect data"),
+        @APIResponse(responseCode = "403", description = "No access to this user or role"),
+        @APIResponse(responseCode = "404", description = "User not found")
+      })
+  public Response updateUser(
+      @Context SecurityContext securityContext,
+      @PathParam("username") String username,
+      @Valid @NotNull(message = "Request body is required") UserUpdateRequest request) {
+    log.info("Requested to update user");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    executor.run(
+        UpdateUserCommand.class,
+        new UpdateUserCommand.Input(jwt.getName(), TokenService.roleOf(jwt), username, request));
+    return Response.noContent().build();
   }
 
   private NewCookie authCookie(String value, int maxAge) {

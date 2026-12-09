@@ -2,7 +2,6 @@ package krilovs.andrejs.app.entity;
 
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import lombok.AccessLevel;
@@ -28,7 +27,7 @@ public abstract class BaseEntity {
     updatedAt = now;
   }
 
-  @PreUpdate
+  /** Не callback: updatedAt обновляют сущности, которым это нужно (у User - только logout). */
   protected void onUpdate() {
     updatedAt = Instant.now();
   }
