@@ -1,0 +1,61 @@
+package krilovs.andrejs.app.controller;
+
+import io.quarkus.security.Authenticated;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
+import krilovs.andrejs.app.dto.TaskCreateRequest;
+import krilovs.andrejs.app.service.ServiceCommandExecutor;
+import krilovs.andrejs.app.service.TokenService;
+import krilovs.andrejs.app.service.task.CreateTaskCommand;
+import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+
+@Slf4j
+@ApplicationScoped
+@Path("/api/v1/task-tracker/tasks")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@Tag(name = "Task API", description = "Task operation endpoint")
+public class TaskFacade {
+  @Inject ServiceCommandExecutor executor;
+
+  @POST
+  @Authenticated
+  @Operation(
+      summary = "Create task",
+      description =
+          "Product owner, business analyst and scrum master create tasks in READY_FOR_DEVELOPMENT")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "201", description = "Task created"),
+        @APIResponse(responseCode = "400", description = "Incorrect data"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(responseCode = "403", description = "Role cannot create tasks"),
+        @APIResponse(responseCode = "404", description = "Assignee not found")
+      })
+  public Response createTask(
+      @Context SecurityContext securityContext,
+      @Valid @NotNull(message = "Request body is required") TaskCreateRequest request) {
+    log.info("Requested to create task");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    var result =
+        executor.run(
+            CreateTaskCommand.class,
+            new CreateTaskCommand.Input(jwt.getName(), TokenService.roleOf(jwt), request));
+    return Response.status(Response.Status.CREATED).entity(result).build();
+  }
+}

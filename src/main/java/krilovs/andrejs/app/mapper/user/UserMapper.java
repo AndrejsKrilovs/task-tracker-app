@@ -20,6 +20,7 @@ public interface UserMapper {
   User toEntity(UserRegistrationRequest request);
 
   @Mapping(target = "canManageUsers", ignore = true)
+  @Mapping(target = "canCreateTask", ignore = true)
   @Mapping(target = "availableStatuses", ignore = true)
   @Mapping(target = "lastLoginAt", source = "updatedAt")
   UserResponse toDto(User user);

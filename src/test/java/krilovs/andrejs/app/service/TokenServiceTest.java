@@ -68,6 +68,7 @@ class TokenServiceTest {
     Assertions.assertEquals(Instant.ofEpochSecond(1_700_000_000L), response.createdAt());
     Assertions.assertEquals(TaskStatus.values().length, response.availableStatuses().size());
     Assertions.assertTrue(response.canManageUsers());
+    Assertions.assertTrue(response.canCreateTask());
   }
 
   @NullSource
@@ -82,6 +83,7 @@ class TokenServiceTest {
     var response = tokenService.fromToken(jwt);
     Assertions.assertEquals(role, response.role());
     Assertions.assertFalse(response.canManageUsers());
+    Assertions.assertFalse(response.canCreateTask());
     // пока роль не назначена, статусов нет (поле не попадает в JSON)
     Assertions.assertEquals(role == null, response.availableStatuses() == null);
   }

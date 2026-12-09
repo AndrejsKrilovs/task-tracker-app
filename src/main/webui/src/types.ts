@@ -33,6 +33,8 @@ export interface User {
   availableStatuses: TaskStatus[]
   /** Роль видит и редактирует всех пользователей; остальные - только себя. */
   canManageUsers: boolean
+  /** Роль создаёт задачи. */
+  canCreateTask: boolean
 }
 
 /** Тело ошибки бэкенда (ExceptionResponse). message - строка или {"поле": "сообщение"} для валидации. */
@@ -62,3 +64,10 @@ export interface LoginRequest {
 
 /** Тело PATCH /users/{username}: только изменённые поля, пустая строка очищает значение. */
 export type UserUpdateRequest = Partial<Record<'role' | 'email' | 'name' | 'surname', string>>
+
+/** Тело POST /tasks. */
+export interface TaskCreateRequest {
+  title: string
+  description?: string
+  assignedTo?: string
+}

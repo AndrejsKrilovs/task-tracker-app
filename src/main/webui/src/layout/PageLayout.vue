@@ -2,6 +2,9 @@
   <div class="task-tracker-container">
     <AppHeader
       :user="displayName"
+      :can-create-task="!!user?.canCreateTask"
+      :creating="creating"
+      @create="emit('create')"
       @tasks="router.push('/tasks')"
       @profiles="router.push('/profiles')"
       @logout="onLogout"
@@ -21,7 +24,8 @@ import { logout } from '@/api'
 import AppHeader from '@/layout/AppHeader.vue'
 import { currentUser as user } from '@/session'
 
-defineProps<{ title: string }>()
+defineProps<{ title: string; creating?: boolean }>()
+const emit = defineEmits<{ create: [] }>()
 
 const router = useRouter()
 

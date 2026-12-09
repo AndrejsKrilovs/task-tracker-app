@@ -64,7 +64,8 @@ public class TokenService {
         instantClaim(jwt, "created_at"),
         instantClaim(jwt, "updated_at"),
         role == null ? null : ROLE_STATUSES.getOrDefault(role, List.of()),
-        role != null && role.canManageUsers());
+        role != null && role.canManageUsers(),
+        role != null && role.canCreateTasks());
   }
 
   public static UserRole roleOf(JsonWebToken jwt) {

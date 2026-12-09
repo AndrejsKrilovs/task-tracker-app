@@ -2,6 +2,9 @@
   <header class="header">
     <div class="welcome-text">Welcome, {{ user }}!</div>
     <div class="header-actions">
+      <button v-if="canCreateTask && !creating && route.path === '/tasks'" class="main-btn" @click="emit('create')">
+        Create task
+      </button>
       <button v-if="route.path !== '/tasks'" class="main-btn" @click="emit('tasks')">Tasks</button>
       <button v-if="route.path !== '/profiles'" class="main-btn" @click="emit('profiles')">Profiles</button>
       <button class="main-btn" @click="emit('logout')">Logout</button>
@@ -12,8 +15,8 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 
-defineProps<{ user: string }>()
-const emit = defineEmits<{ logout: []; profiles: []; tasks: [] }>()
+defineProps<{ user: string; canCreateTask?: boolean; creating?: boolean }>()
+const emit = defineEmits<{ create: []; logout: []; profiles: []; tasks: [] }>()
 
 const route = useRoute()
 </script>

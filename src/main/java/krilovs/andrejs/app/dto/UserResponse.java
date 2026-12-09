@@ -41,4 +41,9 @@ public record UserResponse(
             readOnly = true,
             title = "Can manage users",
             description = "True when the user role may view and edit all users")
-        Boolean canManageUsers) {}
+        Boolean canManageUsers,
+    @Schema(
+            readOnly = true,
+            title = "Can create tasks",
+            description = "True when the user role may create tasks")
+        Boolean canCreateTask) {}

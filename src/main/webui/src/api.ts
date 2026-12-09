@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { LoginRequest, RegistrationRequest, User, UserUpdateRequest } from '@/types'
+import type { LoginRequest, RegistrationRequest, TaskCreateRequest, User, UserUpdateRequest } from '@/types'
 
 // dev: Vite проксирует /api на Quarkus; prod: тот же origin
 export const http = axios.create({ baseURL: '/api/v1/task-tracker' })
@@ -18,3 +18,5 @@ export const updateUser = (username: string, request: UserUpdateRequest) =>
   http.patch(`/users/${encodeURIComponent(username)}`, request)
 
 export const deleteUser = (username: string) => http.delete(`/users/${encodeURIComponent(username)}`)
+
+export const createTask = (request: TaskCreateRequest) => http.post('/tasks', request)
