@@ -63,7 +63,7 @@ public class TokenService {
         jwt.getClaim(Claims.family_name.name()),
         instantClaim(jwt, "created_at"),
         instantClaim(jwt, "updated_at"),
-        ROLE_STATUSES.getOrDefault(role, List.of()));
+        role == null ? null : ROLE_STATUSES.getOrDefault(role, List.of()));
   }
 
   // claim(name, null) падает с NullPointerException: пустые значения в токен не пишем

@@ -4,7 +4,6 @@
       <h2 class="form-title">Create account</h2>
 
       <Notice v-if="errors.error" type="error">{{ errors.error }}</Notice>
-      <Notice v-if="notice" type="ok">{{ notice }}</Notice>
 
       <Field v-for="field in registerFields" :key="field.key" :label="field.label" :error="errors[field.key]">
         <input
@@ -32,7 +31,7 @@ import Notice from '@/components/Notice.vue'
 import { registerFields } from './fields'
 import { useRegisterForm } from './controller'
 
-const { form, notice, busy, errors, submit } = useRegisterForm()
+const { form, busy, errors, submit } = useRegisterForm()
 </script>
 
 <style scoped lang="scss">
