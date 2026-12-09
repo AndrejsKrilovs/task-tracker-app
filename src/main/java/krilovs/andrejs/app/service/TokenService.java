@@ -53,7 +53,7 @@ public class TokenService {
   }
 
   public UserResponse fromToken(JsonWebToken jwt) {
-    var role = jwt.getGroups().stream().findFirst().map(UserRole::valueOf).orElse(null);
+    var role = roleOf(jwt);
     log.info("User {} successfully logged in", jwt.getName());
     return new UserResponse(
         jwt.getName(),
@@ -63,7 +63,12 @@ public class TokenService {
         jwt.getClaim(Claims.family_name.name()),
         instantClaim(jwt, "created_at"),
         instantClaim(jwt, "updated_at"),
-        role == null ? null : ROLE_STATUSES.getOrDefault(role, List.of()));
+        role == null ? null : ROLE_STATUSES.getOrDefault(role, List.of()),
+        role != null && role.canManageUsers());
+  }
+
+  public static UserRole roleOf(JsonWebToken jwt) {
+    return jwt.getGroups().stream().findFirst().map(UserRole::valueOf).orElse(null);
   }
 
   // claim(name, null) падает с NullPointerException: пустые значения в токен не пишем

@@ -43,8 +43,4 @@ const isOpen = ref(false)
   padding: 1rem;
   background: white;
 }
-
-.subtitle {
-  color: #718096;
-}
 </style>

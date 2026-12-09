@@ -5,5 +5,10 @@ public enum UserRole {
   BUSINESS_ANALYST,
   SCRUM_MASTER,
   SOFTWARE_DEVELOPER,
-  QA_SPECIALIST
+  QA_SPECIALIST;
+
+  /** Видит и редактирует всех пользователей; остальные - только себя. */
+  public boolean canManageUsers() {
+    return this == PRODUCT_OWNER || this == BUSINESS_ANALYST || this == SCRUM_MASTER;
+  }
 }

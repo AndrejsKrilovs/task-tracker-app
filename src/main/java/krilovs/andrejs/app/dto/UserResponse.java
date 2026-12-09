@@ -36,4 +36,9 @@ public record UserResponse(
             title = "Available task statuses",
             description =
                 "Task statuses the user role can work with; empty until a role is assigned")
-        List<TaskStatus> availableStatuses) {}
+        List<TaskStatus> availableStatuses,
+    @Schema(
+            readOnly = true,
+            title = "Can manage users",
+            description = "True when the user role may view and edit all users")
+        Boolean canManageUsers) {}

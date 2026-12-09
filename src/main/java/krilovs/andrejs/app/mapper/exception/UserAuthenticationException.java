@@ -1,4 +1,4 @@
-package krilovs.andrejs.app.service.user;
+package krilovs.andrejs.app.mapper.exception;
 
 public class UserAuthenticationException extends UserException {
   public UserAuthenticationException(String message) {

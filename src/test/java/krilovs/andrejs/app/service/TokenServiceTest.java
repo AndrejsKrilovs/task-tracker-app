@@ -64,6 +64,7 @@ class TokenServiceTest {
     Assertions.assertEquals(UserRole.PRODUCT_OWNER, response.role());
     Assertions.assertEquals(Instant.ofEpochSecond(1_700_000_000L), response.createdAt());
     Assertions.assertEquals(TaskStatus.values().length, response.availableStatuses().size());
+    Assertions.assertTrue(response.canManageUsers());
   }
 
   private static String payloadOf(String token) {

@@ -5,6 +5,7 @@ import java.util.Optional;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
+import krilovs.andrejs.app.mapper.exception.UserAlreadyExistsException;
 import krilovs.andrejs.app.mapper.user.UserMapper;
 import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.PasswordService;

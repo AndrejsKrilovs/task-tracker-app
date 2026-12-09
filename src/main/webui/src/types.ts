@@ -31,6 +31,8 @@ export interface User {
   lastLoginAt?: string
   /** Статусы задач, с которыми работает роль; пусто, пока роль не назначена. */
   availableStatuses: TaskStatus[]
+  /** Роль видит и редактирует всех пользователей; остальные - только себя. */
+  canManageUsers: boolean
 }
 
 /** Тело ошибки бэкенда (ExceptionResponse). message - строка или {"поле": "сообщение"} для валидации. */

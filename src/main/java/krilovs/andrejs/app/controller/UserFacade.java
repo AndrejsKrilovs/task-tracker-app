@@ -4,6 +4,7 @@ import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
@@ -21,7 +22,9 @@ import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
+import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.user.CurrentUserCommand;
+import krilovs.andrejs.app.service.user.ListUsersCommand;
 import krilovs.andrejs.app.service.user.LoginCommand;
 import krilovs.andrejs.app.service.user.LogoutCommand;
 import krilovs.andrejs.app.service.user.RegistrationCommand;
@@ -159,6 +162,23 @@ public class UserFacade {
     log.info("Requested to logout");
     executor.run(LogoutCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
     return Response.noContent().cookie(authCookie("", 0)).build();
+  }
+
+  @GET
+  @Authenticated
+  @Operation(
+      summary = "List users",
+      description = "Managers get all users, other roles get only themselves")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "200", description = "Visible users"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+      })
+  public List<UserResponse> listUsers(@Context SecurityContext securityContext) {
+    log.info("Requested to get available users");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    return executor.run(
+        ListUsersCommand.class, new ListUsersCommand.Input(jwt.getName(), TokenService.roleOf(jwt)));
   }
 
   private NewCookie authCookie(String value, int maxAge) {

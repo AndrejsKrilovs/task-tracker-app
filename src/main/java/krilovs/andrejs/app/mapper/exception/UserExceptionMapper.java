@@ -7,8 +7,6 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import java.time.LocalDateTime;
 import krilovs.andrejs.app.dto.ExceptionResponse;
-import krilovs.andrejs.app.service.user.UserAuthenticationException;
-import krilovs.andrejs.app.service.user.UserException;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 
@@ -20,9 +18,12 @@ public class UserExceptionMapper implements ExceptionMapper<UserException> {
   @Override
   public Response toResponse(UserException exception) {
     var status =
-        exception instanceof UserAuthenticationException
-            ? Response.Status.UNAUTHORIZED
-            : Response.Status.CONFLICT;
+        switch (exception) {
+          case UserAuthenticationException _ -> Response.Status.UNAUTHORIZED;
+          case UserForbiddenException _ -> Response.Status.FORBIDDEN;
+          case UserNotFoundException _ -> Response.Status.NOT_FOUND;
+          default -> Response.Status.CONFLICT;
+        };
     var exceptionResponse =
         new ExceptionResponse(
             status,

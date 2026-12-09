@@ -3,6 +3,7 @@ package krilovs.andrejs.app.service.user;
 import java.util.Optional;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.entity.User;
+import krilovs.andrejs.app.mapper.exception.UserAuthenticationException;
 import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.PasswordService;
 import krilovs.andrejs.app.service.TokenService;
