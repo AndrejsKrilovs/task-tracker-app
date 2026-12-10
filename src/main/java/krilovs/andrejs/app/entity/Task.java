@@ -55,6 +55,10 @@ public class Task extends BaseEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   User assignedTo;
 
+  /** Кто изменил задачу: из этой колонки триггер БД берёт автора записи истории. */
+  @Column(name = "tt_updated_by")
+  String updatedBy;
+
   @PreUpdate
   @Override
   protected void onUpdate() {

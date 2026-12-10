@@ -177,7 +177,7 @@ public class TaskFacade {
     var jwt = (JsonWebToken) securityContext.getUserPrincipal();
     executor.run(
         UpdateTaskCommand.class,
-        new UpdateTaskCommand.Input(TokenService.roleOf(jwt), id, request));
+        new UpdateTaskCommand.Input(jwt.getName(), TokenService.roleOf(jwt), id, request));
     return Response.noContent().build();
   }
 }

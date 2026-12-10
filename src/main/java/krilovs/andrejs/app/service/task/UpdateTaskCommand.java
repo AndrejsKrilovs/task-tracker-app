@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequestScoped
 public class UpdateTaskCommand implements ServiceCommand<UpdateTaskCommand.Input, Void> {
-  public record Input(UserRole actorRole, Long id, TaskUpdateRequest request) {}
+  public record Input(String actor, UserRole actorRole, Long id, TaskUpdateRequest request) {}
 
   @Inject TaskRepository taskRepository;
 
@@ -44,6 +44,7 @@ public class UpdateTaskCommand implements ServiceCommand<UpdateTaskCommand.Input
 
     var changes = new LinkedHashMap<String, Object>();
     changes.put("status", request.status());
+    changes.put("updatedBy", input.actor());
     changes.put("description", request.description());
     changes.put("assignedTo", textOrNull(request.assignedTo()));
     if (input.actorRole().canCreateTasks()) {

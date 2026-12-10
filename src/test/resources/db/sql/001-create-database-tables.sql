@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS test.task_table (
   tt_status       VARCHAR(30)  CONSTRAINT nn_task_status NOT NULL,
   tt_created_by   VARCHAR(30)  CONSTRAINT nn_task_created_by NOT NULL,
   tt_assigned_to  VARCHAR(30),
+  tt_updated_by   VARCHAR(30),
   tt_created_at   TIMESTAMP WITH TIME ZONE CONSTRAINT nn_task_created_at NOT NULL,
   tt_updated_at   TIMESTAMP WITH TIME ZONE CONSTRAINT nn_task_updated_at NOT NULL,
   tt_version      BIGINT DEFAULT 0 CONSTRAINT nn_task_version NOT NULL,
@@ -28,7 +29,8 @@ CREATE TABLE IF NOT EXISTS test.task_table (
     'READY_FOR_DEVELOPMENT', 'IN_DEVELOPMENT', 'CODE_REVIEW', 'READY_FOR_TEST',
     'IN_TESTING', 'REOPEN', 'COMPLETED')),
   CONSTRAINT fk_task_created_by  FOREIGN KEY (tt_created_by)  REFERENCES test.user_table(ut_username),
-  CONSTRAINT fk_task_assigned_to FOREIGN KEY (tt_assigned_to) REFERENCES test.user_table(ut_username)
+  CONSTRAINT fk_task_assigned_to FOREIGN KEY (tt_assigned_to) REFERENCES test.user_table(ut_username),
+  CONSTRAINT fk_task_updated_by  FOREIGN KEY (tt_updated_by)  REFERENCES test.user_table(ut_username)
 );
 
 CREATE TABLE IF NOT EXISTS test.task_history_table (

@@ -8,7 +8,9 @@
           <slot />
 
           <div class="btn-group">
-            <button class="main-btn" type="submit" :disabled="submitDisabled">{{ submitLabel }}</button>
+            <button v-if="!hideSubmit" class="main-btn" type="submit" :disabled="submitDisabled">
+              {{ submitLabel }}
+            </button>
             <button class="main-btn" type="button" @click="emit('cancel')">Cancel</button>
           </div>
         </form>
@@ -18,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ title: string; submitLabel: string; submitDisabled?: boolean }>()
+defineProps<{ title: string; submitLabel: string; submitDisabled?: boolean; hideSubmit?: boolean }>()
 const emit = defineEmits<{ submit: []; cancel: [] }>()
 </script>
 

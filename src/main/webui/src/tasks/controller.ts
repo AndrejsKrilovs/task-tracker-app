@@ -2,6 +2,7 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { createTask, fetchAssignees, fetchTasks, updateTask } from '@/api'
 import { showNotice } from '@/notice'
 import { currentUser } from '@/session'
+import { statusDescriptions } from '@/tasks/statuses'
 import type { Assignee, Task, TaskStatus } from '@/types'
 import { useAction } from '@/useAction'
 
@@ -37,8 +38,10 @@ export const useTaskBoard = () => {
   }
 
   // раскрываем панель статуса сохранённой задачи: она перечитает список
-  const onSaved = (status: TaskStatus) => {
-    showNotice(editing.value ? 'Task updated' : 'Task created')
+  const onSaved = (status: TaskStatus, title: string) => {
+    const before = editing.value?.status
+    const action = !before ? 'created' : before === status ? 'changed' : `moved to "${statusDescriptions[status]}"`
+    showNotice(`Task "${title}" ${action}`)
     closeModal()
     openStatus.value = currentUser.value?.availableStatuses.includes(status) ? status : null
   }
@@ -95,7 +98,7 @@ export const useTaskPage = (props: { status: TaskStatus; open: boolean }) => {
 }
 
 /** Форма задачи (создание или правка): исполнители зависят от статуса. */
-export const useTaskForm = (task: Task | undefined, onSaved: (status: TaskStatus) => void) => {
+export const useTaskForm = (task: Task | undefined, onSaved: (status: TaskStatus, title: string) => void) => {
   const form = reactive({
     title: task?.title ?? '',
     status: (task?.status ?? '') as TaskStatus | '',
@@ -146,7 +149,7 @@ export const useTaskForm = (task: Task | undefined, onSaved: (status: TaskStatus
       }
       if (task) await updateTask(task.id, { ...content, currentStatus: task.status, status: status.value })
       else await createTask({ ...content, title: form.title.trim() })
-      onSaved(status.value)
+      onSaved(status.value, form.title.trim())
     })
 
   return { form, options, statusOptions, canEditTitle, locked, busy, errors, submit }

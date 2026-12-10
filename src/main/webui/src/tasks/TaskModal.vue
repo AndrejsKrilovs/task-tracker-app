@@ -2,7 +2,8 @@
   <FormModal
     :title="task ? 'Edit task' : 'Submit task'"
     :submit-label="task ? 'Save' : 'Submit Task'"
-    :submit-disabled="busy || locked"
+    :submit-disabled="busy"
+    :hide-submit="locked"
     @submit="submit"
     @cancel="emit('cancel')"
   >
@@ -59,9 +60,10 @@ import { statusDescriptions } from '@/tasks/statuses'
 import type { Task, TaskStatus } from '@/types'
 
 const props = defineProps<{ task?: Task }>()
-const emit = defineEmits<{ cancel: []; saved: [status: TaskStatus] }>()
+const emit = defineEmits<{ cancel: []; saved: [status: TaskStatus, title: string] }>()
 
-const { form, options, statusOptions, canEditTitle, locked, busy, errors, submit } = useTaskForm(props.task, (status) =>
-  emit('saved', status)
+const { form, options, statusOptions, canEditTitle, locked, busy, errors, submit } = useTaskForm(
+  props.task,
+  (status, title) => emit('saved', status, title)
 )
 </script>

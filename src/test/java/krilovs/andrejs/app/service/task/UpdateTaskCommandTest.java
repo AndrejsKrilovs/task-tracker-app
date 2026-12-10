@@ -42,12 +42,13 @@ class UpdateTaskCommandTest {
       boolean withTitle) {
     var changes = new LinkedHashMap<String, Object>();
     changes.put("status", to);
+    changes.put("updatedBy", "actor");
     changes.put("description", "details");
     changes.put("assignedTo", expectedAssignee);
     if (withTitle) changes.put("title", "title");
     Mockito.when(taskRepository.update(1L, from, changes)).thenReturn(1);
 
-    command.execute(new UpdateTaskCommand.Input(role, 1L, request(from, to, assignedTo)));
+    command.execute(new UpdateTaskCommand.Input("actor", role, 1L, request(from, to, assignedTo)));
 
     Mockito.verify(taskRepository).update(1L, from, changes);
   }
@@ -62,7 +63,7 @@ class UpdateTaskCommandTest {
         "PRODUCT_OWNER,COMPLETED,COMPLETED"
       })
   void shouldForbidTransitionOrStatusOutsideRole(UserRole role, TaskStatus from, TaskStatus to) {
-    var input = new UpdateTaskCommand.Input(role, 1L, request(from, to, null));
+    var input = new UpdateTaskCommand.Input("actor", role, 1L, request(from, to, null));
     Assertions.assertThrows(UserForbiddenException.class, () -> command.execute(input));
   }
 
@@ -82,7 +83,7 @@ class UpdateTaskCommandTest {
 
   private UpdateTaskCommand.Input ownerInput() {
     var request = request(TaskStatus.READY_FOR_DEVELOPMENT, TaskStatus.IN_DEVELOPMENT, "ghost");
-    return new UpdateTaskCommand.Input(UserRole.PRODUCT_OWNER, 1L, request);
+    return new UpdateTaskCommand.Input("actor", UserRole.PRODUCT_OWNER, 1L, request);
   }
 
   private TaskUpdateRequest request(TaskStatus from, TaskStatus to, String assignedTo) {

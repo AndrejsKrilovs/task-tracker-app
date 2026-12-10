@@ -23,6 +23,7 @@ public interface TaskMapper {
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
   @Mapping(target = "assignedTo", ignore = true)
+  @Mapping(target = "updatedBy", ignore = true)
   @Mapping(target = "status", constant = "READY_FOR_DEVELOPMENT")
   Task toEntity(TaskCreateRequest request);
 
