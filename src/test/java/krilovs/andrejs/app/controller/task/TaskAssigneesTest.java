@@ -42,9 +42,7 @@ class TaskAssigneesTest {
 
   @Test
   void shouldReturnUsersWorkingWithStatus() {
-    list("owner")
-        .statusCode(200)
-        .body("username", Matchers.containsInAnyOrder("owner", "qa"));
+    list("owner").statusCode(200).body("username", Matchers.containsInAnyOrder("owner", "qa"));
   }
 
   @Test

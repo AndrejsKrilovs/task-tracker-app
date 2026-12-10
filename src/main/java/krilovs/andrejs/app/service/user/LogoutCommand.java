@@ -22,7 +22,10 @@ public class LogoutCommand implements ServiceCommand<JsonWebToken, Void> {
   public Void execute(JsonWebToken jwt) {
     log.info("Revoking token of user {}", jwt.getName());
     revokedTokenRepository.revoke(jwt.getTokenID(), Instant.ofEpochSecond(jwt.getExpirationTime()));
+    log.info("Token revoked");
+    log.info("Set last login to user {}", jwt.getName());
     userRepository.touchUpdatedAt(jwt.getName());
+    log.info("User {} logged out", jwt.getName());
     return null;
   }
 }

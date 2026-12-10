@@ -24,7 +24,7 @@ public class TaskWorkflow {
               List.of(TaskStatus.READY_FOR_TEST, TaskStatus.IN_TESTING, TaskStatus.COMPLETED));
 
   public static List<TaskStatus> statusesOf(UserRole role) {
-    return ROLE_STATUSES.getOrDefault(role, List.of());
+    return role == null ? List.of() : ROLE_STATUSES.getOrDefault(role, List.of());
   }
 
   public static List<UserRole> rolesOf(TaskStatus status) {

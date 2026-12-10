@@ -84,8 +84,8 @@ class TokenServiceTest {
     Assertions.assertEquals(role, response.role());
     Assertions.assertFalse(response.canManageUsers());
     Assertions.assertFalse(response.canCreateTask());
-    // пока роль не назначена, статусов нет (поле не попадает в JSON)
-    Assertions.assertEquals(role == null, response.availableStatuses() == null);
+    // пока роль не назначена, статусов нет
+    Assertions.assertEquals(role == null, response.availableStatuses().isEmpty());
   }
 
   private static String payloadOf(String token) {

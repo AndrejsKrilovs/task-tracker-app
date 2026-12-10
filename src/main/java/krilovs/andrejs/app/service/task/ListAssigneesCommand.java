@@ -28,10 +28,11 @@ public class ListAssigneesCommand
       log.warn("Your role cannot assign tasks");
       throw new UserForbiddenException("Your role cannot assign tasks");
     }
-    var result = userRepository
-        .findByRoles(TaskWorkflow.rolesOf(input.status()))
-        .map(userMapper::toAssignee)
-        .toList();
+    var result =
+        userRepository
+            .findByRoles(TaskWorkflow.rolesOf(input.status()))
+            .map(userMapper::toAssignee)
+            .toList();
     log.info("Selected {} users", result.size());
     return result;
   }

@@ -78,3 +78,21 @@ export interface Assignee {
   name?: string
   surname?: string
 }
+
+/** Задача из списка. */
+export interface Task {
+  id: number
+  title: string
+  description?: string
+  status: TaskStatus
+  createdBy: string
+  assignedTo?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** Страница задач статуса и общее число задач в нём. */
+export interface TaskList {
+  tasks: Task[]
+  tasksCount: number
+}

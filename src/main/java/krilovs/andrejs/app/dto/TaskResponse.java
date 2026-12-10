@@ -14,4 +14,5 @@ public record TaskResponse(
     @Schema(readOnly = true) TaskStatus status,
     @Schema(readOnly = true) String createdBy,
     @Schema(readOnly = true) String assignedTo,
-    @Schema(readOnly = true) Instant createdAt) {}
+    @Schema(readOnly = true) Instant createdAt,
+    @Schema(readOnly = true) Instant updatedAt) {}

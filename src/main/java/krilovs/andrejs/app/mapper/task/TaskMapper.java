@@ -2,10 +2,14 @@ package krilovs.andrejs.app.mapper.task;
 
 import krilovs.andrejs.app.dto.TaskCreateRequest;
 import krilovs.andrejs.app.dto.TaskResponse;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import krilovs.andrejs.app.entity.Task;
+import krilovs.andrejs.app.entity.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
+import org.mapstruct.Named;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA)
 public interface TaskMapper {
@@ -21,4 +25,18 @@ public interface TaskMapper {
   @Mapping(target = "createdBy", source = "author")
   @Mapping(target = "assignedTo", source = "assignee")
   TaskResponse toDto(Task task, String author, String assignee);
+
+  @Mapping(target = "createdBy", qualifiedByName = "displayName")
+  @Mapping(target = "assignedTo", qualifiedByName = "displayName")
+  TaskResponse toDto(Task task);
+
+  @Named("displayName")
+  default String displayName(User user) {
+    if (user == null) return null;
+    var fullName =
+        Stream.of(user.getName(), user.getSurname())
+            .filter(part -> part != null && !part.isBlank())
+            .collect(Collectors.joining(" "));
+    return fullName.isEmpty() ? user.getUsername() : fullName;
+  }
 }

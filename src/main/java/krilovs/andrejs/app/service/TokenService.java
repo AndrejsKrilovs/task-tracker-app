@@ -46,7 +46,7 @@ public class TokenService {
         jwt.getClaim(Claims.family_name.name()),
         instantClaim(jwt, "created_at"),
         instantClaim(jwt, "updated_at"),
-        role == null ? null : TaskWorkflow.statusesOf(role),
+        TaskWorkflow.statusesOf(role),
         role != null && role.canManageUsers(),
         role != null && role.canCreateTasks());
   }

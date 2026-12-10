@@ -4,6 +4,7 @@ import type {
   LoginRequest,
   RegistrationRequest,
   TaskCreateRequest,
+  TaskList,
   TaskStatus,
   User,
   UserUpdateRequest
@@ -31,3 +32,6 @@ export const createTask = (request: TaskCreateRequest) => http.post('/tasks', re
 
 export const fetchAssignees = async (status: TaskStatus) =>
   (await http.get<Assignee[]>('/tasks/assignees', { params: { status } })).data
+
+export const fetchTasks = async (status: TaskStatus, offset: number, limit: number) =>
+  (await http.get<TaskList>('/tasks', { params: { status, offset, limit } })).data

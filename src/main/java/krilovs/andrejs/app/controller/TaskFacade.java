@@ -4,8 +4,10 @@ import io.quarkus.security.Authenticated;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -18,11 +20,13 @@ import jakarta.ws.rs.core.SecurityContext;
 import java.util.List;
 import krilovs.andrejs.app.dto.AssigneeResponse;
 import krilovs.andrejs.app.dto.TaskCreateRequest;
+import krilovs.andrejs.app.dto.TaskListResponse;
 import krilovs.andrejs.app.dto.TaskResponse;
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
 import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.task.CreateTaskCommand;
+import krilovs.andrejs.app.service.task.FindTasksCommand;
 import krilovs.andrejs.app.service.task.ListAssigneesCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.jwt.JsonWebToken;
@@ -89,7 +93,8 @@ public class TaskFacade {
             description = "Possible assignees, empty when no user has a suitable role",
             content =
                 @Content(
-                    schema = @Schema(type = SchemaType.ARRAY, implementation = AssigneeResponse.class))),
+                    schema =
+                        @Schema(type = SchemaType.ARRAY, implementation = AssigneeResponse.class))),
         @APIResponse(responseCode = "400", description = "Status is missing"),
         @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
         @APIResponse(
@@ -104,5 +109,39 @@ public class TaskFacade {
     return executor.run(
         ListAssigneesCommand.class,
         new ListAssigneesCommand.Input(TokenService.roleOf(jwt), status));
+  }
+
+  @GET
+  @Authenticated
+  @Operation(
+      summary = "Tasks by status",
+      description =
+          "Page of tasks in the status, newest first. Available for the statuses of the user role")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "200",
+            description = "Tasks of the page and the total count in the status",
+            content = @Content(schema = @Schema(implementation = TaskListResponse.class))),
+        @APIResponse(responseCode = "400", description = "Status is missing or paging is invalid"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(responseCode = "403", description = "The status is not available for the role")
+      })
+  public TaskListResponse listTasks(
+      @Context SecurityContext securityContext,
+      @QueryParam("status") @NotNull(message = "Status should be defined") TaskStatus status,
+      @QueryParam("offset")
+          @DefaultValue("0")
+          @Min(value = 0, message = "Offset cannot be negative")
+          int offset,
+      @QueryParam("limit")
+          @DefaultValue("5")
+          @Min(value = 1, message = "Limit must be at least 1")
+          int limit) {
+    log.info("Requested to get tasks in status {}", status);
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    return executor.run(
+        FindTasksCommand.class,
+        new FindTasksCommand.Input(TokenService.roleOf(jwt), status, offset, limit));
   }
 }

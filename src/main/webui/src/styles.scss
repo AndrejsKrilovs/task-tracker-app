@@ -1,3 +1,27 @@
+// сколько карточек задач на странице: они помещаются в один ряд, число зависит от ширины экрана
+// и читается из TaskStatusPanel (там же ряд делится на столько колонок)
+:root {
+  --cards-per-page: 4;
+}
+
+@media (max-width: 1445px) {
+  :root {
+    --cards-per-page: 3;
+  }
+}
+
+@media (max-width: 1185px) {
+  :root {
+    --cards-per-page: 2;
+  }
+}
+
+@media (max-width: 666px) {
+  :root {
+    --cards-per-page: 1;
+  }
+}
+
 html,
 body {
   overflow-x: hidden;
