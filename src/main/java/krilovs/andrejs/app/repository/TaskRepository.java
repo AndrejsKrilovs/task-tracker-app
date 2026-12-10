@@ -3,7 +3,9 @@ package krilovs.andrejs.app.repository;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import krilovs.andrejs.app.entity.Task;
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.entity.User;
@@ -19,6 +21,26 @@ public class TaskRepository {
     }
     entityManager.persist(task);
     entityManager.flush();
+  }
+
+  /**
+   * Один UPDATE без чтения задачи: только если она всё ещё в статусе from. Ключи changes - поля
+   * задачи, null не обновляется; assignedTo - username исполнителя.
+   */
+  public int update(Long id, TaskStatus from, Map<String, Object> changes) {
+    var cb = entityManager.getCriteriaBuilder();
+    var update = cb.createCriteriaUpdate(Task.class);
+    var task = update.from(Task.class);
+    changes.forEach((field, value) -> {
+      if (value == null) return;
+      update.set(
+          field,
+          field.equals("assignedTo") ? entityManager.getReference(User.class, value) : value);
+    });
+    update.set("updatedAt", Instant.now());
+    update.set(task.<Long>get("version"), cb.sum(task.get("version"), 1L));
+    update.where(cb.equal(task.get("id"), id), cb.equal(task.get("status"), from));
+    return entityManager.createStatement(update).execute();
   }
 
   public List<Task> findByStatus(TaskStatus status, int offset, int limit) {

@@ -24,9 +24,9 @@ public class ListAssigneesCommand
 
   @Override
   public List<AssigneeResponse> execute(Input input) {
-    if (input.actorRole() == null || !input.actorRole().canCreateTasks()) {
-      log.warn("Your role cannot assign tasks");
-      throw new UserForbiddenException("Your role cannot assign tasks");
+    if (input.actorRole() == null) {
+      log.warn("User without role cannot assign tasks");
+      throw new UserForbiddenException("Assign a role to the user first");
     }
     var result =
         userRepository

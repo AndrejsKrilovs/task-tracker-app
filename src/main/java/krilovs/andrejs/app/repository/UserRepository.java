@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
-import java.util.StringJoiner;
 import java.util.stream.Stream;
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
@@ -37,13 +36,15 @@ public class UserRepository {
   }
 
   public Integer update(String username, Map<String, Object> changes) {
-    var hql = new StringJoiner(", ", "update User set ", " where username = :username");
-    changes.keySet().forEach(field -> hql.add(field + " = :" + field));
-    hql.add("version = version + 1");
-
-    var statement = entityManager.createStatement(hql.toString());
-    changes.forEach(statement::setParameter);
-    return statement.setParameter("username", username).execute();
+    var cb = entityManager.getCriteriaBuilder();
+    var update = cb.createCriteriaUpdate(User.class);
+    var user = update.from(User.class);
+    changes.forEach((field, value) -> {
+      if (value != null) update.set(field, value);
+    });
+    update.set(user.<Long>get("version"), cb.sum(user.get("version"), 1L));
+    update.where(cb.equal(user.get("username"), username));
+    return entityManager.createStatement(update).execute();
   }
 
   /** updatedAt пользователя - время последнего выхода; другие правки его не трогают. */

@@ -30,11 +30,15 @@ class FindTasksCommandTest {
   @Test
   void shouldReturnPageWithTotalCount() {
     var task = new Task();
-    var response = new TaskResponse(1L, "title", null, TaskStatus.IN_TESTING, "owner", null, null, null);
+    task.setStatus(TaskStatus.IN_TESTING);
+    var nextStatuses = List.of(TaskStatus.REOPEN, TaskStatus.COMPLETED);
+    var response =
+        new TaskResponse(
+            1L, "title", null, TaskStatus.IN_TESTING, "owner", null, null, null, nextStatuses);
     Mockito.when(taskRepository.findByStatus(TaskStatus.IN_TESTING, 5, 5))
         .thenReturn(List.of(task));
     Mockito.when(taskRepository.countByStatus(TaskStatus.IN_TESTING)).thenReturn(7L);
-    Mockito.when(taskMapper.toDto(task)).thenReturn(response);
+    Mockito.when(taskMapper.toDto(task, nextStatuses)).thenReturn(response);
 
     var result =
         findTasksCommand.execute(

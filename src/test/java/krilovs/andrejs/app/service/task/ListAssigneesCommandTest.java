@@ -12,9 +12,6 @@ import krilovs.andrejs.app.repository.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.NullSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -42,13 +39,9 @@ class ListAssigneesCommandTest {
     Assertions.assertEquals(List.of(assignee), result);
   }
 
-  @NullSource
-  @ParameterizedTest
-  @EnumSource(
-      value = UserRole.class,
-      names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
-  void shouldForbidRolesWithoutCreateAccess(UserRole role) {
-    var input = new ListAssigneesCommand.Input(role, TaskStatus.IN_TESTING);
+  @Test
+  void shouldForbidUserWithoutRole() {
+    var input = new ListAssigneesCommand.Input(null, TaskStatus.IN_TESTING);
     Assertions.assertThrows(
         UserForbiddenException.class, () -> listAssigneesCommand.execute(input));
   }

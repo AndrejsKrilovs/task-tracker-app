@@ -4,6 +4,7 @@ import type {
   LoginRequest,
   RegistrationRequest,
   TaskCreateRequest,
+  TaskUpdateRequest,
   TaskList,
   TaskStatus,
   User,
@@ -29,6 +30,8 @@ export const updateUser = (username: string, request: UserUpdateRequest) =>
 export const deleteUser = (username: string) => http.delete(`/users/${encodeURIComponent(username)}`)
 
 export const createTask = (request: TaskCreateRequest) => http.post('/tasks', request)
+
+export const updateTask = (id: number, request: TaskUpdateRequest) => http.put(`/tasks/${id}`, request)
 
 export const fetchAssignees = async (status: TaskStatus) =>
   (await http.get<Assignee[]>('/tasks/assignees', { params: { status } })).data

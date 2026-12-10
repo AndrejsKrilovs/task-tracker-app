@@ -46,7 +46,7 @@ class TaskCreateTest {
         .statusCode(201)
         .body("status", Matchers.equalTo("READY_FOR_DEVELOPMENT"))
         .body("createdBy", Matchers.equalTo("owner"))
-        .body("assignedTo", Matchers.equalTo("dev"));
+        .body("assignedTo.username", Matchers.equalTo("dev"));
   }
 
   @Test

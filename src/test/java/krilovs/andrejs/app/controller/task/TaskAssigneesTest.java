@@ -32,6 +32,7 @@ class TaskAssigneesTest {
     insertUser("owner", "'PRODUCT_OWNER'");
     insertUser("dev", "'SOFTWARE_DEVELOPER'");
     insertUser("qa", "'QA_SPECIALIST'");
+    insertUser("norole", "null");
   }
 
   @AfterEach
@@ -60,8 +61,13 @@ class TaskAssigneesTest {
   }
 
   @Test
-  void shouldReturnForbiddenForDeveloper() {
-    list("dev").statusCode(403);
+  void shouldReturnUsersForDeveloper() {
+    list("dev").statusCode(200);
+  }
+
+  @Test
+  void shouldReturnForbiddenForUserWithoutRole() {
+    list("norole").statusCode(403);
   }
 
   private ValidatableResponse list(String username) {

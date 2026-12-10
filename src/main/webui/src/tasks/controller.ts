@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { createTask, fetchAssignees, fetchTasks } from '@/api'
+import { createTask, fetchAssignees, fetchTasks, updateTask } from '@/api'
 import { showNotice } from '@/notice'
 import { currentUser } from '@/session'
 import type { Assignee, Task, TaskStatus } from '@/types'
@@ -10,6 +10,7 @@ const NEW_TASK_STATUS: TaskStatus = 'READY_FOR_DEVELOPMENT'
 /** Состояние доски: открыта только одна панель, при входе - верхняя. */
 export const useTaskBoard = () => {
   const creating = ref(false)
+  const editing = ref<Task | null>(null)
   const openStatus = ref<TaskStatus | null>(null)
 
   watch(
@@ -25,14 +26,24 @@ export const useTaskBoard = () => {
     openStatus.value = null
   }
 
-  // новая задача всегда в READY_FOR_DEVELOPMENT: раскрываем эту панель, она перечитает список
-  const onCreated = () => {
-    creating.value = false
-    openStatus.value = currentUser.value?.availableStatuses.includes(NEW_TASK_STATUS) ? NEW_TASK_STATUS : null
-    showNotice('Task created')
+  const edit = (task: Task) => {
+    editing.value = task
+    openStatus.value = null
   }
 
-  return { user: currentUser, creating, openStatus, toggle, openModal, onCreated }
+  const closeModal = () => {
+    creating.value = false
+    editing.value = null
+  }
+
+  // раскрываем панель статуса сохранённой задачи: она перечитает список
+  const onSaved = (status: TaskStatus) => {
+    showNotice(editing.value ? 'Task updated' : 'Task created')
+    closeModal()
+    openStatus.value = currentUser.value?.availableStatuses.includes(status) ? status : null
+  }
+
+  return { user: currentUser, creating, editing, openStatus, toggle, openModal, edit, closeModal, onSaved }
 }
 
 const readPageSize = () =>
@@ -83,19 +94,30 @@ export const useTaskPage = (props: { status: TaskStatus; open: boolean }) => {
   return { tasks, page, totalPages, busy, errors }
 }
 
-export const assigneeLabel = (assignee: Assignee) =>
-  [assignee.name, assignee.surname].filter(Boolean).join(' ') || assignee.username
-
-/** Форма новой задачи: исполнители зависят от статуса. */
-export const useTaskForm = (initialStatus: TaskStatus | undefined, onCreated: () => void) => {
+/** Форма задачи (создание или правка): исполнители зависят от статуса. */
+export const useTaskForm = (task: Task | undefined, onSaved: (status: TaskStatus) => void) => {
   const form = reactive({
-    title: '',
-    status: (initialStatus ?? '') as TaskStatus | '',
-    assignedTo: '',
-    description: ''
+    title: task?.title ?? '',
+    status: (task?.status ?? '') as TaskStatus | '',
+    assignedTo: task?.assignedTo?.username ?? '',
+    description: task?.description ?? ''
   })
   const assignees = ref<Assignee[]>([])
+  // статус можно оставить или перевести в один из следующих
+  // из статуса без следующих (COMPLETED) задачу уже не меняют
+  const locked = !!task && !task.nextStatuses?.length
+  const statusOptions = task ? [task.status, ...(task.nextStatuses ?? [])] : []
   const { busy, errors, run } = useAction()
+
+  // название меняют только роли, создающие задачи; описание и исполнителя - любая роль с доступом
+  const canEditTitle = !!currentUser.value?.canCreateTask
+  // текущий исполнитель остаётся в списке, даже если он больше не подходит по роли
+  const options = computed(() => {
+    const current = task?.assignedTo
+    return current && !assignees.value.some((item) => item.username === current.username)
+      ? [current, ...assignees.value]
+      : assignees.value
+  })
 
   const status = computed<TaskStatus>(() => form.status || NEW_TASK_STATUS)
 
@@ -105,24 +127,27 @@ export const useTaskForm = (initialStatus: TaskStatus | undefined, onCreated: ()
       await run(async () => {
         assignees.value = await fetchAssignees(value)
       })
-      if (!assignees.value.some((assignee) => assignee.username === form.assignedTo)) form.assignedTo = ''
+      if (!options.value.some((assignee) => assignee.username === form.assignedTo)) form.assignedTo = ''
     },
     { immediate: true }
   )
 
   const submit = () =>
     run(async () => {
-      if (!form.title.trim()) {
+      if (locked) return
+      if (canEditTitle && !form.title.trim()) {
         errors.value = { title: 'Title is required' }
         return
       }
-      await createTask({
-        title: form.title.trim(),
+      const content = {
+        title: canEditTitle ? form.title.trim() : undefined,
         description: form.description.trim() || undefined,
         assignedTo: form.assignedTo || undefined
-      })
-      onCreated()
+      }
+      if (task) await updateTask(task.id, { ...content, currentStatus: task.status, status: status.value })
+      else await createTask({ ...content, title: form.title.trim() })
+      onSaved(status.value)
     })
 
-  return { form, assignees, busy, errors, submit }
+  return { form, options, statusOptions, canEditTitle, locked, busy, errors, submit }
 }

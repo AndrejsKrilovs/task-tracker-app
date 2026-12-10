@@ -35,8 +35,7 @@ public class CreateTaskCommand implements ServiceCommand<CreateTaskCommand.Input
 
     try {
       taskRepository.persist(task, input.actor(), assignedTo);
-    }
-    catch (PersistenceException e) {
+    } catch (PersistenceException e) {
       log.warn("Task not created. Creator or assignee does not exist");
       throw new UserNotFoundException("Task creator or assignee not found");
     }

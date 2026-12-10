@@ -23,6 +23,19 @@ public class TaskWorkflow {
           UserRole.QA_SPECIALIST,
               List.of(TaskStatus.READY_FOR_TEST, TaskStatus.IN_TESTING, TaskStatus.COMPLETED));
 
+  private static final Map<TaskStatus, List<TaskStatus>> TRANSITIONS =
+      Map.of(
+          TaskStatus.READY_FOR_DEVELOPMENT, List.of(TaskStatus.IN_DEVELOPMENT),
+          TaskStatus.IN_DEVELOPMENT, List.of(TaskStatus.CODE_REVIEW),
+          TaskStatus.CODE_REVIEW, List.of(TaskStatus.IN_DEVELOPMENT, TaskStatus.READY_FOR_TEST),
+          TaskStatus.READY_FOR_TEST, List.of(TaskStatus.IN_TESTING),
+          TaskStatus.IN_TESTING, List.of(TaskStatus.REOPEN, TaskStatus.COMPLETED),
+          TaskStatus.REOPEN, List.of(TaskStatus.IN_DEVELOPMENT));
+
+  public static List<TaskStatus> nextStatuses(UserRole role, TaskStatus from) {
+    return statusesOf(role).contains(from) ? TRANSITIONS.getOrDefault(from, List.of()) : List.of();
+  }
+
   public static List<TaskStatus> statusesOf(UserRole role) {
     return role == null ? List.of() : ROLE_STATUSES.getOrDefault(role, List.of());
   }

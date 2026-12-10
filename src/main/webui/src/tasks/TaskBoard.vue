@@ -1,5 +1,5 @@
 <template>
-  <PageLayout title="Task board" :creating="creating" @create="openModal">
+  <PageLayout title="Task board" :creating="creating || !!editing" @create="openModal">
     <template v-if="user">
       <NoRolePanel v-if="!user.role" />
       <TaskStatusPanel
@@ -8,11 +8,12 @@
         :status="status"
         :open="openStatus === status"
         @toggle="toggle(status)"
+        @edit="edit"
       />
     </template>
   </PageLayout>
 
-  <TaskModal v-if="creating" @cancel="creating = false" @created="onCreated" />
+  <TaskModal v-if="creating || editing" :task="editing ?? undefined" @cancel="closeModal" @saved="onSaved" />
 </template>
 
 <script setup lang="ts">
@@ -22,5 +23,5 @@ import TaskModal from '@/tasks/TaskModal.vue'
 import TaskStatusPanel from '@/tasks/TaskStatusPanel.vue'
 import { useTaskBoard } from '@/tasks/controller'
 
-const { user, creating, openStatus, toggle, openModal, onCreated } = useTaskBoard()
+const { user, creating, editing, openStatus, toggle, openModal, edit, closeModal, onSaved } = useTaskBoard()
 </script>

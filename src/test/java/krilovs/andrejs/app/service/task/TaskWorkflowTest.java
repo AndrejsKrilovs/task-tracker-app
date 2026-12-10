@@ -17,6 +17,27 @@ class TaskWorkflowTest {
     Assertions.assertTrue(actual.containsAll(expected) && expected.containsAll(actual));
   }
 
+  @ParameterizedTest
+  @MethodSource("transitions")
+  void shouldFindNextStatusesOfRole(UserRole role, TaskStatus from, List<TaskStatus> expected) {
+    Assertions.assertEquals(expected, TaskWorkflow.nextStatuses(role, from));
+  }
+
+  static Stream<Arguments> transitions() {
+    return Stream.of(
+        Arguments.of(
+            UserRole.SOFTWARE_DEVELOPER,
+            TaskStatus.CODE_REVIEW,
+            List.of(TaskStatus.IN_DEVELOPMENT, TaskStatus.READY_FOR_TEST)),
+        Arguments.of(
+            UserRole.QA_SPECIALIST,
+            TaskStatus.IN_TESTING,
+            List.of(TaskStatus.REOPEN, TaskStatus.COMPLETED)),
+        Arguments.of(UserRole.QA_SPECIALIST, TaskStatus.CODE_REVIEW, List.of()),
+        Arguments.of(UserRole.PRODUCT_OWNER, TaskStatus.COMPLETED, List.of()),
+        Arguments.of(null, TaskStatus.IN_TESTING, List.of()));
+  }
+
   static Stream<Arguments> roles() {
     return Stream.of(
         Arguments.of(

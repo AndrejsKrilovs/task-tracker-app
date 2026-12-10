@@ -11,7 +11,6 @@ import krilovs.andrejs.app.repository.TaskRepository;
 import krilovs.andrejs.app.service.ServiceCommand;
 import lombok.extern.slf4j.Slf4j;
 
-/** Задачи в статусе видит любая роль, для которой статус доступен (роль берётся из токена). */
 @Slf4j
 @RequestScoped
 public class FindTasksCommand implements ServiceCommand<FindTasksCommand.Input, TaskListResponse> {
@@ -30,11 +29,12 @@ public class FindTasksCommand implements ServiceCommand<FindTasksCommand.Input, 
 
     var tasks =
         taskRepository.findByStatus(input.status(), input.offset(), input.limit()).stream()
-            .map(taskMapper::toDto)
+            .map(task ->
+                taskMapper.toDto(task, TaskWorkflow.nextStatuses(input.role(), task.getStatus())))
             .toList();
     log.info("Selected first {} tasks in status {}", tasks.size(), input.status());
     log.info("Requested total task count for status {}", input.status());
-    var result =  new TaskListResponse(tasks, taskRepository.countByStatus(input.status()));
+    var result = new TaskListResponse(tasks, taskRepository.countByStatus(input.status()));
     log.info("Total task count in status {} is {}", input.status(), result.tasksCount());
     return result;
   }

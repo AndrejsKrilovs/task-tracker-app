@@ -72,6 +72,15 @@ export interface TaskCreateRequest {
   assignedTo?: string
 }
 
+/** Тело PUT /tasks/{id}: пустые поля не меняются, title применяется только для ролей, создающих задачи. */
+export interface TaskUpdateRequest {
+  currentStatus: TaskStatus
+  status: TaskStatus
+  title?: string
+  description?: string
+  assignedTo?: string
+}
+
 /** Пользователь, которого можно назначить исполнителем задачи. */
 export interface Assignee {
   username: string
@@ -86,9 +95,10 @@ export interface Task {
   description?: string
   status: TaskStatus
   createdBy: string
-  assignedTo?: string
+  assignedTo?: Assignee
   createdAt?: string
   updatedAt?: string
+  nextStatuses?: TaskStatus[]
 }
 
 /** Страница задач статуса и общее число задач в нём. */

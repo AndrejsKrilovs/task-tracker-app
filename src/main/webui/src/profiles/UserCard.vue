@@ -1,11 +1,12 @@
 <template>
-  <InfoCard class="user-card" :title="user.username" :rows="rows" @click="emit('edit', user)">
-    <template #corner>
-      <button v-if="canDelete" class="delete-btn" aria-label="Delete user" @click.stop="emit('remove', user)">
-        &times;
-      </button>
-    </template>
-  </InfoCard>
+  <InfoCard
+    :title="user.username"
+    :rows="rows"
+    :removable="canDelete"
+    remove-label="Delete user"
+    @open="emit('edit', user)"
+    @remove="emit('remove', user)"
+  />
 </template>
 
 <script setup lang="ts">
@@ -34,25 +35,3 @@ const rows = computed(() => [
   { label: 'Last login', value: formatDate(props.user.lastLoginAt) }
 ])
 </script>
-
-<style scoped lang="scss">
-.user-card {
-  cursor: pointer;
-}
-
-.delete-btn {
-  position: absolute;
-  top: 0.4rem;
-  right: 0.5rem;
-  background: none;
-  border: none;
-  font-size: 1.4rem;
-  line-height: 1;
-  color: #a0aec0;
-  cursor: pointer;
-
-  &:hover {
-    color: #e53e3e;
-  }
-}
-</style>

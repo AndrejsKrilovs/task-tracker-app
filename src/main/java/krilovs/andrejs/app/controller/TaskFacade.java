@@ -10,7 +10,9 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
@@ -22,12 +24,14 @@ import krilovs.andrejs.app.dto.AssigneeResponse;
 import krilovs.andrejs.app.dto.TaskCreateRequest;
 import krilovs.andrejs.app.dto.TaskListResponse;
 import krilovs.andrejs.app.dto.TaskResponse;
+import krilovs.andrejs.app.dto.TaskUpdateRequest;
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
 import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.task.CreateTaskCommand;
 import krilovs.andrejs.app.service.task.FindTasksCommand;
 import krilovs.andrejs.app.service.task.ListAssigneesCommand;
+import krilovs.andrejs.app.service.task.UpdateTaskCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -85,7 +89,7 @@ public class TaskFacade {
   @Path("/assignees")
   @Operation(
       summary = "Assignees for a task status",
-      description = "Users whose roles work with tasks in the status; for roles that create tasks")
+      description = "Users whose roles work with tasks in the status; for users that have a role")
   @APIResponses(
       value = {
         @APIResponse(
@@ -97,9 +101,7 @@ public class TaskFacade {
                         @Schema(type = SchemaType.ARRAY, implementation = AssigneeResponse.class))),
         @APIResponse(responseCode = "400", description = "Status is missing"),
         @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
-        @APIResponse(
-            responseCode = "403",
-            description = "Only product owner, business analyst and scrum master assign tasks")
+        @APIResponse(responseCode = "403", description = "The user has no role")
       })
   public List<AssigneeResponse> listAssignees(
       @Context SecurityContext securityContext,
@@ -134,14 +136,48 @@ public class TaskFacade {
           @DefaultValue("0")
           @Min(value = 0, message = "Offset cannot be negative")
           int offset,
-      @QueryParam("limit")
-          @DefaultValue("5")
-          @Min(value = 1, message = "Limit must be at least 1")
+      @QueryParam("limit") @DefaultValue("5") @Min(value = 1, message = "Limit must be at least 1")
           int limit) {
     log.info("Requested to get tasks in status {}", status);
     var jwt = (JsonWebToken) securityContext.getUserPrincipal();
     return executor.run(
         FindTasksCommand.class,
         new FindTasksCommand.Input(TokenService.roleOf(jwt), status, offset, limit));
+  }
+
+  @PUT
+  @Authenticated
+  @Path("/{id}")
+  @Operation(
+      summary = "Update task",
+      description =
+          "Moves the task along the workflow and changes description and assignee for roles with"
+              + " access to the task; title only for roles that create tasks. Empty fields are"
+              + " kept")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "Task updated"),
+        @APIResponse(responseCode = "400", description = "Body is invalid or statuses are missing"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(
+            responseCode = "403",
+            description =
+                "The role has no access to the task status, the status is final or the transition"
+                    + " is not allowed"),
+        @APIResponse(
+            responseCode = "404",
+            description =
+                "Task is not in the current status or does not exist, or assignee not found")
+      })
+  public Response updateTask(
+      @Context SecurityContext securityContext,
+      @PathParam("id") Long id,
+      @Valid @NotNull(message = "Request body is required") TaskUpdateRequest request) {
+    log.info("Requested to update task {}", id);
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    executor.run(
+        UpdateTaskCommand.class,
+        new UpdateTaskCommand.Input(TokenService.roleOf(jwt), id, request));
+    return Response.noContent().build();
   }
 }

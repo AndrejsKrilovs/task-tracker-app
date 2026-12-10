@@ -9,7 +9,7 @@
       <Notice v-if="errors.error" type="error">{{ errors.error }}</Notice>
 
       <div v-if="tasks.length > 0" class="task-list">
-        <TaskCard v-for="task in tasks" :key="task.id" class="task-card" :task="task" />
+        <TaskCard v-for="task in tasks" :key="task.id" class="task-card" :task="task" @edit="emit('edit', $event)" />
       </div>
       <p v-else-if="!busy && !errors.error" class="subtitle">No tasks in this status.</p>
 
@@ -27,11 +27,11 @@ import Notice from '@/components/Notice.vue'
 import TaskCard from '@/tasks/TaskCard.vue'
 import { useTaskPage } from '@/tasks/controller'
 import { statusColors, statusDescriptions } from '@/tasks/statuses'
-import type { TaskStatus } from '@/types'
+import type { Task, TaskStatus } from '@/types'
 
 // раскрытой панелью управляет доска: открыта может быть только одна
 const props = defineProps<{ status: TaskStatus; open: boolean }>()
-const emit = defineEmits<{ toggle: [] }>()
+const emit = defineEmits<{ toggle: []; edit: [task: Task] }>()
 
 const { tasks, page, totalPages, busy, errors } = useTaskPage(props)
 </script>
