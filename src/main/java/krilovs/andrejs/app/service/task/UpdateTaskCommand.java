@@ -47,7 +47,7 @@ public class UpdateTaskCommand implements ServiceCommand<UpdateTaskCommand.Input
     }
 
     var title = input.actorRole().canCreateTasks() ? textOrNull(request.title()) : null;
-    var changes = new TaskChanges(request.status(), input.actor(), request.description(), textOrNull(request.assignedTo()), title);
+    var changes = new TaskChanges(request.status(), input.actor(), textOrNull(request.description()), textOrNull(request.assignedTo()), title);
 
     int updated;
     try {

@@ -7,7 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import krilovs.andrejs.app.entity.TaskStatus;
 
-@Schema(description = "Changed task fields; absent (null) field is kept")
+@Schema(description = "New task fields; empty description and assignee clear them, title is kept when absent")
 public record TaskUpdateRequest(
     @NotNull(message = "Current status is required")
     @Schema(

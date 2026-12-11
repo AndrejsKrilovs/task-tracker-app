@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios'
 import { createRouter, createWebHistory } from 'vue-router'
 import { http } from '@/api'
-import { currentUser, loadUser } from '@/session'
+import { currentUser, loadUser, sessionExpired } from '@/session'
 import UserProfiles from '@/profiles/UserProfiles.vue'
 import TaskBoard from '@/tasks/TaskBoard.vue'
 import UserLogin from '@/user-login/UserLogin.vue'
@@ -30,6 +30,7 @@ router.beforeEach(async (to) => {
 const handledLocally = ['/users/login', '/users/me']
 http.interceptors.response.use(undefined, async (error: unknown) => {
   if (isAxiosError(error) && error.response?.status === 401 && !handledLocally.includes(error.config?.url ?? '')) {
+    sessionExpired.value = !!currentUser.value
     currentUser.value = null
     await router.push('/login')
   }
