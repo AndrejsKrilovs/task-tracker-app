@@ -9,7 +9,6 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(description = "User registration request. Request to register in our system")
 public record UserRegistrationRequest(
-    @PlainText
     @NotNull(message = "Username is required")
     @NotBlank(message = "Username is required")
     @Pattern(
@@ -31,7 +30,6 @@ public record UserRegistrationRequest(
     )
     String username,
 
-    @PlainText
     @NotNull(message = "Password is required")
     @NotBlank(message = "Password is required")
     @Size(
