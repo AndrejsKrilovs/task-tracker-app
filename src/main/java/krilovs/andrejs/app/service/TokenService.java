@@ -48,7 +48,7 @@ public class TokenService {
     return new UserResponse(
       jwt.getName(), jwt.getClaim(Claims.email.name()), role, jwt.getClaim(Claims.given_name.name()), jwt.getClaim(Claims.family_name.name()),
       instantClaim(jwt, "created_at"), instantClaim(jwt, "updated_at"), taskWorkflow.statusesOf(role), role != null && role.canManageUsers(),
-      role != null && role.canCreateTasks()
+      role != null && role.canCreateTasks(), role != null && role.canDeleteUsers()
     );
   }
 

@@ -24,7 +24,6 @@ public class RevokedTokenRepository {
 
   @CacheResult(cacheName = "revoked-tokens")
   public boolean isRevoked(String jti) {
-    log.info("Checking if users token is valid");
     return entityManager.find(RevokedToken.class, jti) != null;
   }
 
@@ -38,9 +37,10 @@ public class RevokedTokenRepository {
   }
 
   /** Просроченные токены всё равно отклоняются по сроку, поэтому их записи раз в час удаляются. */
-  @Scheduled(every = "1h")
   @Transactional
+  @Scheduled(every = "1h")
   void deleteExpired() {
+    log.info("Deleting expired tokens");
     var deleted = entityManager.createStatement("delete from RevokedToken where expiresAt < :now")
       .setParameter("now", Instant.now())
       .execute();

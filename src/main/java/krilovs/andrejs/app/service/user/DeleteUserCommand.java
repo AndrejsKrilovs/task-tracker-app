@@ -27,17 +27,11 @@ public class DeleteUserCommand implements ServiceCommand<DeleteUserCommand.Input
   @Override
   @Transactional
   public Void execute(Input input) {
-    if (input.actorRole() == null || !input.actorRole().canManageUsers()) {
-      throw new UserForbiddenException("Only managers can delete users");
+    if (input.actorRole() == null || !input.actorRole().canDeleteUsers()) {
+      throw new UserForbiddenException("You cannot delete users");
     }
     if (input.actor().equals(input.username())) {
       throw new UserForbiddenException("You cannot delete yourself");
-    }
-
-    var target = userRepository.findByUsername(input.username())
-      .orElseThrow(() -> new UserNotFoundException("User with username '%s' not found".formatted(input.username())));
-    if (target.getRole() == UserRole.PRODUCT_OWNER && input.actorRole() != UserRole.PRODUCT_OWNER) {
-      throw new UserForbiddenException("Only a product owner can delete a product owner");
     }
 
     try {

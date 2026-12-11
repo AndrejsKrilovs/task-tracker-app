@@ -59,7 +59,10 @@ class RegistrationCommandTest {
 
   @Test
   void shouldThrowUserAlreadyExistsWhenPersistFails() {
-    Mockito.doThrow(new ConstraintViolationException("duplicate key", new SQLException("duplicate key"), "duplicate key")).when(userRepository).persistUser(userEntity);
+    Mockito
+      .doThrow(new ConstraintViolationException("duplicate key", new SQLException("duplicate key"), "duplicate key"))
+      .when(userRepository)
+      .persistUser(userEntity);
     Assertions.assertThrows(UserAlreadyExistsException.class, () -> registrationCommand.execute(request));
   }
 

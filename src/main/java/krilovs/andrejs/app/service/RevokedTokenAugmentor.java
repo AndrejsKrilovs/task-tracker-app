@@ -37,23 +37,27 @@ public class RevokedTokenAugmentor implements SecurityIdentityAugmentor {
         // аутентификация идёт до JAX-RS, поэтому контекст запроса для RequestScoped репозитория включаем сами
         var activated = requestContext.activate();
         try {
+          log.info("Checking if users token is valid");
           if (revokedTokenRepository.isRevoked(jwt.getTokenID())) {
             log.warn("Token has been revoked");
             throw new AuthenticationFailedException("Token has been revoked");
           }
+          log.info("Token is valid");
+
           // роль в токене - снимок на момент входа: удалённый пользователь и сменённая роль требуют нового входа
-          var user = userRepository.findByUsername(jwt.getName());
-          if (user.isEmpty() || user.get().getRole() != TokenService.roleOf(jwt)) {
+          var account = userRepository.findAccount(jwt.getName());
+          log.info("Checking if users is active");
+          if (account.isEmpty() || account.get().role() != TokenService.roleOf(jwt)) {
             log.warn("Token no longer matches the user");
             throw new AuthenticationFailedException("Token no longer matches the user");
           }
+          log.info("User is alive");
         }
         finally {
           if (activated) {
             requestContext.deactivate();
           }
         }
-        log.debug("Token is alive");
         return identity;
       });
     }

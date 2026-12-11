@@ -13,6 +13,10 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaUpdate;
 import jakarta.persistence.criteria.Path;
 
+import io.quarkus.cache.CacheInvalidate;
+import io.quarkus.cache.CacheKey;
+import io.quarkus.cache.CacheResult;
+
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.entity.User_;
@@ -31,6 +35,11 @@ public class UserRepository {
     return Optional.ofNullable(entityManager.find(User.class, username));
   }
 
+  @CacheResult(cacheName = "user-accounts")
+  public Optional<UserAccount> findAccount(String username) {
+    return findByUsername(username).map(user -> new UserAccount(user.getRole()));
+  }
+
   public Stream<User> findAll() {
     return entityManager.createQuery("from User order by username", User.class).getResultStream();
   }
@@ -41,7 +50,8 @@ public class UserRepository {
       .getResultStream();
   }
 
-  public Integer update(String username, Map<String, Object> changes) {
+  @CacheInvalidate(cacheName = "user-accounts")
+  public Integer update(@CacheKey String username, Map<String, Object> changes) {
     var cb = entityManager.getCriteriaBuilder();
     var update = cb.createCriteriaUpdate(User.class);
     var user = update.from(User.class);
@@ -77,7 +87,8 @@ public class UserRepository {
       .execute();
   }
 
-  public int delete(String username) {
+  @CacheInvalidate(cacheName = "user-accounts")
+  public int delete(@CacheKey String username) {
     return entityManager.createStatement("delete from User where username = :username")
       .setParameter("username", username)
       .execute();

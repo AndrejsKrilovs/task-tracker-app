@@ -37,7 +37,9 @@ class UpdateUserCommandTest {
   @MethodSource("updates")
   void shouldUpdateOnlyAllowedSentFields(Update update) {
     // роль целевого пользователя читается, только когда менеджер прислал роль
-    Mockito.lenient().when(userRepository.findByUsername("dev")).thenReturn(Optional.of(user(UserRole.SOFTWARE_DEVELOPER)));
+    Mockito.lenient()
+      .when(userRepository.findByUsername("dev"))
+      .thenReturn(Optional.of(user(UserRole.SOFTWARE_DEVELOPER)));
     Mockito.when(userRepository.update("dev", update.expected())).thenReturn(1);
 
     var request = new UserUpdateRequest(update.role(), "a@b.c", null, " ");

@@ -267,7 +267,7 @@ public class UserFacade {
   @Path("/{username}")
   @Operation(
     summary = "Delete user",
-    description = "Managers delete any other user"
+    description = "Only a product owner deletes any other user"
   )
   @APIResponses(
     value = {
@@ -277,7 +277,7 @@ public class UserFacade {
         ),
         @APIResponse(
           responseCode = "403",
-          description = "Not a manager or deleting yourself"
+          description = "Not a product owner or deleting yourself"
         ),
         @APIResponse(
           responseCode = "404",

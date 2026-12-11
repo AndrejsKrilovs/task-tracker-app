@@ -52,11 +52,12 @@ public class UpdateUserCommand implements ServiceCommand<UpdateUserCommand.Input
   }
 
   /**
-   * Роль владельца продукта выдаёт и снимает только владелец продукта, а последний владелец роль не теряет: иначе
-   * любой менеджер поднимает себе права или система остаётся без владельца.
+   * Роль владельца продукта выдаёт и снимает только владелец продукта, а последний владелец роль не теряет: иначе любой менеджер поднимает себе права
+   * или система остаётся без владельца.
    */
   private void checkRoleChange(Input input, UserRole newRole) {
-    var target = userRepository.findByUsername(input.username())
+    var target = userRepository
+      .findByUsername(input.username())
       .orElseThrow(() -> new UserNotFoundException("User with username '%s' not found".formatted(input.username())));
     var oldRole = target.getRole();
     if (oldRole == newRole) {

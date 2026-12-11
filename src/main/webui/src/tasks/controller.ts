@@ -87,7 +87,7 @@ export const useTaskPage = (props: { status: TaskStatus; open: boolean }) => {
     if (size === pageSize.value) return
     pageSize.value = size
     if (!props.open) return
-    if (page.value === 1) load()
+    if (page.value === 1) load().then()
     else page.value = 1
   }
 

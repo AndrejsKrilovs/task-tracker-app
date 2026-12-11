@@ -97,7 +97,8 @@ class UpdateTaskCommandTest {
 
   @Test
   void shouldThrowNotFoundWhenAssigneeDoesNotExist() {
-    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any())).thenThrow(new ConstraintViolationException("fk", new SQLException("fk"), "fk"));
+    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any()))
+      .thenThrow(new ConstraintViolationException("fk", new SQLException("fk"), "fk"));
     Assertions.assertThrows(UserNotFoundException.class, () -> command.execute(ownerInput()));
   }
 

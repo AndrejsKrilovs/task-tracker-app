@@ -1,12 +1,10 @@
 package krilovs.andrejs.app.service.user;
 
 import java.sql.SQLException;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import jakarta.persistence.PersistenceException;
 
-import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserInUseException;
@@ -34,8 +32,7 @@ class DeleteUserCommandTest {
   UserRepository userRepository;
 
   @Test
-  void shouldDeleteUserForManager() {
-    existing("dev", UserRole.SOFTWARE_DEVELOPER);
+  void shouldDeleteUserForProductOwner() {
     Mockito.when(userRepository.delete("dev")).thenReturn(1);
 
     deleteUserCommand.execute(new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "dev"));
@@ -44,23 +41,13 @@ class DeleteUserCommandTest {
 
   @ParameterizedTest
   @MethodSource("forbidden")
-  void shouldForbidNonManagerAndSelfDeletion(String actor, UserRole role, String username) {
+  void shouldForbidNonOwnerAndSelfDeletion(String actor, UserRole role, String username) {
     var input = new DeleteUserCommand.Input(actor, role, username);
     Assertions.assertThrows(UserForbiddenException.class, () -> deleteUserCommand.execute(input));
   }
 
   @Test
-  void shouldForbidOtherManagersToDeleteProductOwner() {
-    existing("owner", UserRole.PRODUCT_OWNER);
-    var input = new DeleteUserCommand.Input("analyst", UserRole.BUSINESS_ANALYST, "owner");
-
-    Assertions.assertThrows(UserForbiddenException.class, () -> deleteUserCommand.execute(input));
-    Mockito.verify(userRepository, Mockito.never()).delete(Mockito.any());
-  }
-
-  @Test
   void shouldThrowInUseWhenUserHasRelatedData() {
-    existing("dev", UserRole.SOFTWARE_DEVELOPER);
     Mockito.when(userRepository.delete("dev"))
       .thenThrow(new ConstraintViolationException("fk", new SQLException("fk"), "fk_task_created_by"));
     var input = new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "dev");
@@ -69,7 +56,6 @@ class DeleteUserCommandTest {
 
   @Test
   void shouldRethrowOtherPersistenceFailures() {
-    existing("dev", UserRole.SOFTWARE_DEVELOPER);
     Mockito.when(userRepository.delete("dev")).thenThrow(new PersistenceException("connection lost"));
     var input = new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "dev");
     Assertions.assertThrows(PersistenceException.class, () -> deleteUserCommand.execute(input));
@@ -77,25 +63,20 @@ class DeleteUserCommandTest {
 
   @Test
   void shouldThrowNotFoundForUnknownUser() {
-    Mockito.when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+    Mockito.when(userRepository.delete("ghost")).thenReturn(0);
     var input = new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "ghost");
     Assertions.assertThrows(UserNotFoundException.class, () -> deleteUserCommand.execute(input));
   }
 
-  private void existing(String username, UserRole role) {
-    var user = new User();
-    user.setUsername(username);
-    user.setRole(role);
-    Mockito.when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-  }
-
   static Stream<Arguments> forbidden() {
     return Stream.of(
-      // не менеджеры: без роли и обычные роли
+      // удалять может только владелец продукта: без роли, менеджеры и обычные роли
       Arguments.of("dev", null, "owner"),
       Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "owner"),
       Arguments.of("dev", UserRole.QA_SPECIALIST, "owner"),
-      // менеджер не может удалить себя
+      Arguments.of("analyst", UserRole.BUSINESS_ANALYST, "dev"),
+      Arguments.of("master", UserRole.SCRUM_MASTER, "dev"),
+      // владелец не может удалить себя
       Arguments.of("owner", UserRole.PRODUCT_OWNER, "owner")
     );
   }

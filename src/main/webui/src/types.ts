@@ -29,12 +29,10 @@ export interface User {
   surname?: string
   createdAt?: string
   lastLoginAt?: string
-  /** Статусы задач, с которыми работает роль; пусто, пока роль не назначена. */
   availableStatuses: TaskStatus[]
-  /** Роль видит и редактирует всех пользователей; остальные - только себя. */
   canManageUsers: boolean
-  /** Роль создаёт задачи. */
   canCreateTask: boolean
+  canDeleteUsers: boolean
 }
 
 /** Тело ошибки бэкенда (ExceptionResponse). message - строка или {"поле": "сообщение"} для валидации. */

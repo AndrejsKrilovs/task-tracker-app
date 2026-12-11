@@ -20,9 +20,9 @@ import type { User } from '@/types'
 const props = defineProps<{ user: User }>()
 const emit = defineEmits<{ edit: [user: User]; remove: [user: User] }>()
 
-// крестик у тех, кто редактирует всех; себя удалить нельзя
+// крестик только у тех, кто может удалять пользователей; себя удалить нельзя
 const canDelete = computed(
-  () => !!currentUser.value?.canManageUsers && props.user.username !== currentUser.value.username
+  () => !!currentUser.value?.canDeleteUsers && props.user.username !== currentUser.value.username
 )
 
 // подписи и порядок как в JSON ответа /users
