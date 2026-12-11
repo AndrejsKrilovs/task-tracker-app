@@ -34,6 +34,10 @@ public record UserUpdateRequest(
       description = "User email"
     )
     String email,
+    @Pattern(
+      regexp = "^[\\p{L} .'-]*$",
+      message = "Name may contain only letters, spaces, '.', '-'"
+    )
     @Size(
       max = 50,
       message = "Name must be at most 50 characters"
@@ -45,6 +49,10 @@ public record UserUpdateRequest(
       description = "First name"
     )
     String name,
+    @Pattern(
+      regexp = "^[\\p{L} .'-]*$",
+      message = "Surname may contain only letters, spaces, '.', '-'"
+    )
     @Size(
       max = 50,
       message = "Surname must be at most 50 characters"

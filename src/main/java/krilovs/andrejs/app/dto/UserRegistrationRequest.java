@@ -2,14 +2,20 @@ package krilovs.andrejs.app.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 @Schema(description = "User registration request. Request to register in our system")
 public record UserRegistrationRequest(
+    @PlainText
     @NotNull(message = "Username is required")
     @NotBlank(message = "Username is required")
+    @Pattern(
+      regexp = "^[A-Za-z0-9_.-]+$",
+      message = "Username may contain only letters, digits, '_', '.', '-'"
+    )
     @Size(
       min = 4,
       max = 30,
@@ -24,6 +30,8 @@ public record UserRegistrationRequest(
       description = "Represents user login"
     )
     String username,
+
+    @PlainText
     @NotNull(message = "Password is required")
     @NotBlank(message = "Password is required")
     @Size(

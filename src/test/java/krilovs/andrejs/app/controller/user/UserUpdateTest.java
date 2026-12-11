@@ -19,6 +19,8 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
@@ -87,6 +89,18 @@ class UserUpdateTest {
   @Test
   void shouldKeepTheLastProductOwner() {
     patch(loginAs("owner"), "owner", Map.of("role", "")).statusCode(403);
+  }
+
+  // разметка в имени и фамилии отклоняется: имя выводится на странице
+  @ParameterizedTest
+  @ValueSource(strings = {"name", "surname"})
+  void shouldReturnBadRequestForMarkupInName(String field) {
+    patch(loginAs("owner"), "dev", Map.of(field, "<script>alert(1)</script>")).statusCode(400);
+  }
+
+  @Test
+  void shouldAcceptUnicodeNames() {
+    patch(loginAs("owner"), "dev", Map.of("name", "Žanis", "surname", "O'Brien-Šmits")).statusCode(204);
   }
 
   @Test

@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class LoginCommandTest {
+  static final String IP = "10.0.0.1";
 
   @InjectMocks
   LoginCommand loginCommand;
@@ -42,9 +43,12 @@ class LoginCommandTest {
 
   UserLoginRequest request;
 
+  LoginCommand.Input input;
+
   @BeforeEach
   void setUp() {
     request = new UserLoginRequest("username", "password");
+    input = new LoginCommand.Input(IP, request);
     user = new User();
     user.setUsername("username");
     user.setPassword("hashed");
@@ -56,7 +60,7 @@ class LoginCommandTest {
     Mockito.when(passwordService.verifyPassword("password", "hashed")).thenReturn(true);
     Mockito.when(tokenService.generateAuthToken(user)).thenReturn("token");
 
-    Assertions.assertEquals("token", loginCommand.execute(request));
+    Assertions.assertEquals("token", loginCommand.execute(input));
   }
 
   @Test
@@ -64,17 +68,17 @@ class LoginCommandTest {
     Mockito.when(userRepository.findByUsername("username")).thenReturn(Optional.of(user));
     Mockito.when(passwordService.verifyPassword("password", "hashed")).thenReturn(false);
 
-    Assertions.assertThrows(UserAuthenticationException.class, () -> loginCommand.execute(request));
+    Assertions.assertThrows(UserAuthenticationException.class, () -> loginCommand.execute(input));
     Mockito.verifyNoInteractions(tokenService);
   }
 
   @Test
   void shouldRejectUserBlockedByFailedAttempts() {
-    for (var i = 0; i < LoginAttemptLimiter.MAX_FAILURES; i++) {
-      limiter.recordFailure("username", Instant.now());
+    for (var i = 0; i < LoginAttemptLimiter.MAX_IP_FAILURES; i++) {
+      limiter.recordFailure(IP, "username", Instant.now());
     }
 
-    Assertions.assertThrows(TooManyAttemptsException.class, () -> loginCommand.execute(request));
+    Assertions.assertThrows(TooManyAttemptsException.class, () -> loginCommand.execute(input));
     Mockito.verifyNoInteractions(userRepository);
   }
 }

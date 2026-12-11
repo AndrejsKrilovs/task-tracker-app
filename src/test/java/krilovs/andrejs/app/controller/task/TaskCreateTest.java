@@ -1,5 +1,6 @@
 package krilovs.andrejs.app.controller.task;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import jakarta.inject.Inject;
@@ -19,6 +20,8 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @QuarkusTest
 @TestHTTPEndpoint(TaskFacade.class)
@@ -57,6 +60,14 @@ class TaskCreateTest {
   @Test
   void shouldReturnBadRequestForBlankTitle() {
     create(loginAs("owner"), Map.of("title", " ")).statusCode(400);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"title", "description", "assignedTo"})
+  void shouldReturnBadRequestForMarkup(String field) {
+    var body = new HashMap<>(Map.of("title", "Title"));
+    body.put(field, "<script>alert(1)</script>");
+    create(loginAs("owner"), body).statusCode(400);
   }
 
   @Test

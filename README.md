@@ -41,8 +41,9 @@ Configured in `src/main/resources/application.properties`.
 | stage   | `java -Dquarkus.profile=stage -jar ...`   | `stage`   | on      | off              |
 | prod    | `java -jar ...` (default for built app)   | `prod`    | off     | off              |
 
-Environment variables: `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `DB_SCHEMA`, `CORS_ORIGINS`
-(required for `prod`, optional for `dev`/`stage`).
+Environment variables: `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `DB_SCHEMA`, `CORS_ORIGINS`, `BEHIND_PROXY`
+(all but `BEHIND_PROXY` are required for `prod`, optional for `dev`/`stage`). Set `BEHIND_PROXY=true` only behind a reverse
+proxy that sets `X-Forwarded-For`: login attempts are limited per client address.
 
 ### 🔑 JWT keys (not in git)
 

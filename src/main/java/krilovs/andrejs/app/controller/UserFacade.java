@@ -32,6 +32,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
+import io.vertx.core.http.HttpServerRequest;
 import krilovs.andrejs.app.dto.ExceptionResponse;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
@@ -139,16 +140,16 @@ public class UserFacade {
         ),
         @APIResponse(
           responseCode = "429",
-          description = "Too many failed attempts for this username, try again in 15 minutes",
+          description = "Too many failed attempts from this address or for this username, try again in 15 minutes",
           content = @Content(
             mediaType = "application/json",
             schema = @Schema(implementation = ExceptionResponse.class)
           )
         )}
   )
-  public Response authenticateUser(@Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
+  public Response authenticateUser(@Valid @NotNull(message = "Request body is required") UserLoginRequest request, @Context HttpServerRequest http) {
     log.info("Requested to authenticate user");
-    var result = executor.run(LoginCommand.class, request);
+    var result = executor.run(LoginCommand.class, new LoginCommand.Input(http.remoteAddress().host(), request));
     var cookie = authCookie(result, tokenLifespan);
     return Response.noContent().cookie(cookie).build();
   }

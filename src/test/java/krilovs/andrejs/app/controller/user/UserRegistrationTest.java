@@ -106,7 +106,17 @@ class UserRegistrationTest {
           "Password is required"
         )
       ),
-      Arguments.of(null, Map.of("registerUser.request", "Request body is required"))
+      Arguments.of(null, Map.of("registerUser.request", "Request body is required")),
+      // допустимы буквы, цифры, '_', '.', '-': разметка и пробелы отклоняются
+      invalidUsername("<script>alert(1)</script>"),
+      invalidUsername("bad name")
+    );
+  }
+
+  private static Arguments invalidUsername(String username) {
+    return Arguments.of(
+      new UserRegistrationRequest(username, "password1"),
+      Map.of("registerUser.request.username", "Username may contain only letters, digits, '_', '.', '-'")
     );
   }
 }

@@ -27,6 +27,7 @@ public record TaskUpdateRequest(
       description = "Version of the task the client read; a task changed since then is rejected with 409"
     )
     Long version,
+    @PlainText
     @Size(
       max = 100,
       message = "Title must be at most 100 characters"
@@ -37,6 +38,7 @@ public record TaskUpdateRequest(
       description = "Applied only for roles that create tasks"
     )
     String title,
+    @PlainText
     @Size(
       max = 5000,
       message = "Description must be at most 5000 characters"
@@ -47,6 +49,7 @@ public record TaskUpdateRequest(
       description = "Details"
     )
     String description,
+    @PlainText
     @Schema(
       nullable = true,
       description = "Username of the assignee"

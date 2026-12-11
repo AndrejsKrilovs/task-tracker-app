@@ -37,13 +37,13 @@ public class RegistrationCommand implements ServiceCommand<UserRegistrationReque
 
     try {
       userRepository.persistUser(userEntity);
-      log.info("Persisted new user into database");
+      log.info("Persisted user {} into database", input.username());
     }
     catch (PersistenceException e) {
       if (!PersistenceErrors.isConstraintViolation(e)) {
         throw e;
       }
-      log.warn("User not created. Username already exists");
+      log.warn("User {} not created. Username already exists", input.username());
       throw new UserAlreadyExistsException("User with username '%s' already exists".formatted(input.username()));
     }
 

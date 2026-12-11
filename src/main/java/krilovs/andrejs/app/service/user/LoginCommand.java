@@ -16,7 +16,10 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequestScoped
-public class LoginCommand implements ServiceCommand<UserLoginRequest, String> {
+public class LoginCommand implements ServiceCommand<LoginCommand.Input, String> {
+
+  public record Input(String ip, UserLoginRequest request) {
+  }
 
   @Inject
   UserRepository userRepository;
@@ -31,23 +34,24 @@ public class LoginCommand implements ServiceCommand<UserLoginRequest, String> {
   LoginAttemptLimiter limiter;
 
   @Override
-  public String execute(UserLoginRequest input) {
+  public String execute(Input input) {
     log.info("Verifying username and password");
     var now = Instant.now();
-    if (limiter.isBlocked(input.username(), now)) {
-      log.warn("Too many failed login attempts for user {}", input.username());
+    var request = input.request();
+    if (limiter.isBlocked(input.ip(), request.username(), now)) {
+      log.warn("Too many failed login attempts from {}", input.ip());
       throw new TooManyAttemptsException("Too many failed attempts, try again later");
     }
     return userRepository
-      .findByUsername(input.username())
-      .filter(user -> passwordService.verifyPassword(input.password(), user.getPassword()))
+      .findByUsername(request.username())
+      .filter(user -> passwordService.verifyPassword(request.password(), user.getPassword()))
       .map(tokenService::generateAuthToken)
       .map(token -> {
-        limiter.reset(input.username());
+        limiter.reset(input.ip(), request.username());
         return token;
       })
       .orElseThrow(() -> {
-        limiter.recordFailure(input.username(), now);
+        limiter.recordFailure(input.ip(), request.username(), now);
         log.warn("User not found. Incorrect credentials");
         return new UserAuthenticationException("Incorrect credentials");
       });
