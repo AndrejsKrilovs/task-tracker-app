@@ -1,9 +1,11 @@
 package krilovs.andrejs.app.mapper.exception;
 
-import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.UriInfo;
 import java.net.URI;
 import java.util.stream.Stream;
+
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
+
 import krilovs.andrejs.app.dto.ExceptionResponse;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,9 +19,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class UserExceptionMapperTest {
-  @InjectMocks UserExceptionMapper mapper;
 
-  @Mock UriInfo uriInfo;
+  @InjectMocks
+  UserExceptionMapper mapper;
+
+  @Mock
+  UriInfo uriInfo;
 
   @ParameterizedTest
   @MethodSource("exceptions")
@@ -37,9 +42,11 @@ class UserExceptionMapperTest {
 
   static Stream<Arguments> exceptions() {
     return Stream.of(
-        Arguments.of(new UserAuthenticationException("message"), Response.Status.UNAUTHORIZED),
-        Arguments.of(new UserForbiddenException("message"), Response.Status.FORBIDDEN),
-        Arguments.of(new UserNotFoundException("message"), Response.Status.NOT_FOUND),
-        Arguments.of(new UserAlreadyExistsException("message"), Response.Status.CONFLICT));
+      Arguments.of(new UserAuthenticationException("message"), Response.Status.UNAUTHORIZED),
+      Arguments.of(new UserForbiddenException("message"), Response.Status.FORBIDDEN),
+      Arguments.of(new UserNotFoundException("message"), Response.Status.NOT_FOUND),
+      Arguments.of(new TooManyAttemptsException("message"), Response.Status.TOO_MANY_REQUESTS),
+      Arguments.of(new UserAlreadyExistsException("message"), Response.Status.CONFLICT)
+    );
   }
 }

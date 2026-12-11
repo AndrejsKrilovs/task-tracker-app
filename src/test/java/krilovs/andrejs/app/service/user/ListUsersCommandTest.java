@@ -2,6 +2,7 @@ package krilovs.andrejs.app.service.user;
 
 import java.util.Optional;
 import java.util.stream.Stream;
+
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.user.UserMapper;
@@ -19,18 +20,21 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class ListUsersCommandTest {
-  @InjectMocks ListUsersCommand listUsersCommand;
 
-  @Mock UserRepository userRepository;
+  @InjectMocks
+  ListUsersCommand listUsersCommand;
 
-  @Mock UserMapper userMapper;
+  @Mock
+  UserRepository userRepository;
+
+  @Mock
+  UserMapper userMapper;
 
   @Test
   void shouldReturnAllUsersForManager() {
     Mockito.when(userRepository.findAll()).thenReturn(Stream.of(new User(), new User()));
 
-    var result =
-        listUsersCommand.execute(new ListUsersCommand.Input("actor", UserRole.SCRUM_MASTER));
+    var result = listUsersCommand.execute(new ListUsersCommand.Input("actor", UserRole.SCRUM_MASTER));
     Assertions.assertEquals(2, result.size());
     Mockito.verify(userRepository, Mockito.never()).findByUsername("actor");
   }
@@ -38,8 +42,9 @@ class ListUsersCommandTest {
   @NullSource
   @ParameterizedTest
   @EnumSource(
-      value = UserRole.class,
-      names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
+    value = UserRole.class,
+    names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"}
+  )
   void shouldReturnOnlyActorForOtherRoles(UserRole role) {
     Mockito.when(userRepository.findByUsername("actor")).thenReturn(Optional.of(new User()));
 

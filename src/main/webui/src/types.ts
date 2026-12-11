@@ -76,6 +76,8 @@ export interface TaskCreateRequest {
 export interface TaskUpdateRequest {
   currentStatus: TaskStatus
   status: TaskStatus
+  /** Версия задачи, которую прочитал клиент: изменённая другим пользователем задача отклоняется (409). */
+  version: number
   title?: string
   description?: string
   assignedTo?: string
@@ -98,6 +100,7 @@ export interface Task {
   assignedTo?: Assignee
   createdAt?: string
   updatedAt?: string
+  version: number
   nextStatuses?: TaskStatus[]
 }
 

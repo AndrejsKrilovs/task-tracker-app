@@ -4,20 +4,30 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Set;
+
+import org.eclipse.microprofile.jwt.JsonWebToken;
+
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
-import org.eclipse.microprofile.jwt.JsonWebToken;
+import krilovs.andrejs.app.service.task.TaskWorkflow;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
 
 class TokenServiceTest {
+
   TokenService tokenService = new TokenService();
+
+  @BeforeEach
+  void setUp() {
+    tokenService.taskWorkflow = new TaskWorkflow();
+  }
 
   // Токен подписывается тестовым приватным ключом из src/test/resources
   @BeforeAll
@@ -72,16 +82,16 @@ class TokenServiceTest {
 
   @ParameterizedTest
   @CsvSource(
-      nullValues = "null",
-      value = {
+    nullValues = "null",
+    value = {
         "null,false",
         "PRODUCT_OWNER,true",
         "BUSINESS_ANALYST,true",
         "SCRUM_MASTER,true",
         "SOFTWARE_DEVELOPER,false",
-        "QA_SPECIALIST,false"
-      })
-  void shouldDefineAccessByRole(UserRole role, boolean isManager) {
+        "QA_SPECIALIST,false"}
+  )
+  void shouldDefineAccessByRole(UserRole role, Boolean isManager) {
     var jwt = Mockito.mock(JsonWebToken.class);
     Mockito.when(jwt.getGroups()).thenReturn(role == null ? Set.of() : Set.of(role.name()));
 

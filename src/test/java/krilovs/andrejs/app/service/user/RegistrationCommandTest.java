@@ -1,6 +1,7 @@
 package krilovs.andrejs.app.service.user;
 
 import jakarta.persistence.PersistenceException;
+
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.mapper.exception.UserAlreadyExistsException;
@@ -18,13 +19,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class RegistrationCommandTest {
-  @InjectMocks RegistrationCommand registrationCommand;
 
-  @Mock UserRepository userRepository;
+  @InjectMocks
+  RegistrationCommand registrationCommand;
 
-  @Mock UserMapper userMapper;
+  @Mock
+  UserRepository userRepository;
 
-  @Mock PasswordService passwordService;
+  @Mock
+  UserMapper userMapper;
+
+  @Mock
+  PasswordService passwordService;
 
   User userEntity;
 
@@ -50,10 +56,7 @@ class RegistrationCommandTest {
 
   @Test
   void shouldThrowUserAlreadyExistsWhenPersistFails() {
-    Mockito.doThrow(new PersistenceException("duplicate key"))
-        .when(userRepository)
-        .persistUser(userEntity);
-    Assertions.assertThrows(
-        UserAlreadyExistsException.class, () -> registrationCommand.execute(request));
+    Mockito.doThrow(new PersistenceException("duplicate key")).when(userRepository).persistUser(userEntity);
+    Assertions.assertThrows(UserAlreadyExistsException.class, () -> registrationCommand.execute(request));
   }
 }

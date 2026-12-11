@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,11 +19,21 @@ import lombok.experimental.FieldDefaults;
 @Setter
 @Entity
 @Table(name = "user_table")
-@AttributeOverrides({
-  @AttributeOverride(name = "createdAt", column = @Column(name = "ut_created_at")),
-  @AttributeOverride(name = "updatedAt", column = @Column(name = "ut_updated_at")),
-  @AttributeOverride(name = "version", column = @Column(name = "ut_version"))
-})
+@AttributeOverrides(
+  {
+      @AttributeOverride(
+        name = "createdAt",
+        column = @Column(name = "ut_created_at")
+      ),
+      @AttributeOverride(
+        name = "updatedAt",
+        column = @Column(name = "ut_updated_at")
+      ),
+      @AttributeOverride(
+        name = "version",
+        column = @Column(name = "ut_version")
+      )}
+)
 @ToString(exclude = {"password"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class User extends BaseEntity {

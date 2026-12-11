@@ -1,13 +1,15 @@
 package krilovs.andrejs.app.controller.task;
 
-import io.quarkus.test.common.http.TestHTTPEndpoint;
-import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.RestAssured;
-import io.restassured.http.ContentType;
-import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+
+import io.quarkus.test.common.http.TestHTTPEndpoint;
+import io.quarkus.test.junit.QuarkusTest;
+
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import krilovs.andrejs.app.controller.TaskFacade;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.service.PasswordService;
@@ -19,11 +21,14 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @TestHTTPEndpoint(TaskFacade.class)
 class TaskListTest {
+
   static final String USERS = "/api/v1/task-tracker/users";
 
-  @Inject EntityManager entityManager;
+  @Inject
+  EntityManager entityManager;
 
-  @Inject PasswordService passwordService;
+  @Inject
+  PasswordService passwordService;
 
   @BeforeEach
   @Transactional
@@ -44,10 +49,9 @@ class TaskListTest {
 
   @Test
   void shouldReturnTasksOfStatus() {
-    list("owner")
-        .statusCode(200)
-        .body("tasksCount", Matchers.equalTo(2))
-        .body("tasks.title", Matchers.containsInAnyOrder("First", "Second"));
+    list("owner").statusCode(200)
+      .body("tasksCount", Matchers.equalTo(2))
+      .body("tasks.title", Matchers.containsInAnyOrder("First", "Second"));
   }
 
   @Test
@@ -66,43 +70,35 @@ class TaskListTest {
   }
 
   private ValidatableResponse list(String username) {
-    return RestAssured.given()
-        .cookie("auth_token", loginAs(username))
-        .queryParam("status", "IN_TESTING")
-        .get()
-        .then();
+    return RestAssured.given().cookie("auth_token", loginAs(username)).queryParam("status", "IN_TESTING").get().then();
   }
 
   private String loginAs(String username) {
     // @TestHTTPEndpoint задаёт basePath /tasks, поэтому для логина он переопределяется
     return RestAssured.given()
-        .basePath(USERS)
-        .contentType(ContentType.JSON)
-        .body(new UserLoginRequest(username, "password"))
-        .post("/login")
-        .then()
-        .statusCode(204)
-        .extract()
-        .cookie("auth_token");
+      .basePath(USERS)
+      .contentType(ContentType.JSON)
+      .body(new UserLoginRequest(username, "password"))
+      .post("/login")
+      .then()
+      .statusCode(204)
+      .extract()
+      .cookie("auth_token");
   }
 
   private void insertUser(String username, String role) {
-    var sql =
-        """
-        insert into test.user_table (ut_username, ut_password, ut_role, ut_created_at, ut_updated_at)
-        values ('%s', '%s', %s, now(), now())
-        """
-            .formatted(username, passwordService.hashPassword("password"), role);
+    var sql = """
+      insert into test.user_table (ut_username, ut_password, ut_role, ut_created_at, ut_updated_at)
+      values ('%s', '%s', %s, now(), now())
+      """.formatted(username, passwordService.hashPassword("password"), role);
     entityManager.createNativeStatement(sql).execute();
   }
 
   private void insertTask(String title, String status, String assignedTo) {
-    var sql =
-        """
-        insert into test.task_table (tt_title, tt_status, tt_created_by, tt_assigned_to, tt_created_at, tt_updated_at)
-        values ('%s', '%s', 'owner', %s, now(), now())
-        """
-            .formatted(title, status, assignedTo == null ? "null" : "'" + assignedTo + "'");
+    var sql = """
+      insert into test.task_table (tt_title, tt_status, tt_created_by, tt_assigned_to, tt_created_at, tt_updated_at)
+      values ('%s', '%s', 'owner', %s, now(), now())
+      """.formatted(title, status, assignedTo == null ? "null" : "'" + assignedTo + "'");
     entityManager.createNativeStatement(sql).execute();
   }
 

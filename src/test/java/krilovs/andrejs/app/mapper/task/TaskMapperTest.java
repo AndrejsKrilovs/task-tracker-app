@@ -10,18 +10,14 @@ import org.mockito.Mockito;
 
 /** Только ручные default-методы: остальное генерирует MapStruct. */
 class TaskMapperTest {
+
   TaskMapper mapper = Mockito.mock(TaskMapper.class, Mockito.CALLS_REAL_METHODS);
 
   @ParameterizedTest
   @CsvSource(
-      nullValues = "null",
-      value = {
-        "John,Doe,John Doe",
-        "John,null,John",
-        "null,Doe,Doe",
-        "' ',' ',username",
-        "null,null,username"
-      })
+    nullValues = "null",
+    value = {"John,Doe,John Doe", "John,null,John", "null,Doe,Doe", "' ',' ',username", "null,null,username"}
+  )
   void shouldUseFullNameOrUsernameAsDisplayName(String name, String surname, String expected) {
     var user = new User();
     user.setUsername("username");
@@ -38,8 +34,9 @@ class TaskMapperTest {
 
   @ParameterizedTest
   @CsvSource(
-      nullValues = "null",
-      value = {"dev", "null"})
+    nullValues = "null",
+    value = {"dev", "null"}
+  )
   void shouldBuildAssigneeOnlyFromUsername(String username) {
     var expected = username == null ? null : new AssigneeResponse(username, null, null);
 

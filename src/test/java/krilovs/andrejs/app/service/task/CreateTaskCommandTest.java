@@ -1,6 +1,7 @@
 package krilovs.andrejs.app.service.task;
 
 import jakarta.persistence.PersistenceException;
+
 import krilovs.andrejs.app.dto.TaskCreateRequest;
 import krilovs.andrejs.app.entity.Task;
 import krilovs.andrejs.app.entity.UserRole;
@@ -23,11 +24,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class CreateTaskCommandTest {
-  @InjectMocks CreateTaskCommand createTaskCommand;
 
-  @Mock TaskRepository taskRepository;
+  @InjectMocks
+  CreateTaskCommand createTaskCommand;
 
-  @Mock TaskMapper taskMapper;
+  @Mock
+  TaskRepository taskRepository;
+
+  @Mock
+  TaskMapper taskMapper;
 
   TaskCreateRequest request = new TaskCreateRequest("title", "details", "dev");
 
@@ -40,14 +45,14 @@ class CreateTaskCommandTest {
 
   @ParameterizedTest
   @CsvSource(
-      value = {"dev,dev", "' dev ',dev", "' ',", ","},
-      nullValues = "")
+    value = {"dev,dev", "' dev ',dev", "' ',", ","},
+    nullValues = ""
+  )
   void shouldPersistTaskWithCreatorAndNormalizedAssignee(String assignedTo, String expected) {
     var normalized = new TaskCreateRequest("title", "details", assignedTo);
     Mockito.when(taskMapper.toEntity(normalized)).thenReturn(task);
 
-    createTaskCommand.execute(
-        new CreateTaskCommand.Input("owner", UserRole.PRODUCT_OWNER, normalized));
+    createTaskCommand.execute(new CreateTaskCommand.Input("owner", UserRole.PRODUCT_OWNER, normalized));
 
     Mockito.verify(taskRepository).persist(task, "owner", expected);
   }
@@ -55,8 +60,9 @@ class CreateTaskCommandTest {
   @NullSource
   @ParameterizedTest
   @EnumSource(
-      value = UserRole.class,
-      names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
+    value = UserRole.class,
+    names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"}
+  )
   void shouldForbidRolesWithoutCreateAccess(UserRole role) {
     var input = new CreateTaskCommand.Input("dev", role, request);
     Assertions.assertThrows(UserForbiddenException.class, () -> createTaskCommand.execute(input));
@@ -65,8 +71,8 @@ class CreateTaskCommandTest {
   @Test
   void shouldThrowNotFoundWhenCreatorOrAssigneeDoesNotExist() {
     Mockito.doThrow(new PersistenceException("fk"))
-        .when(taskRepository)
-        .persist(Mockito.any(), Mockito.any(), Mockito.any());
+      .when(taskRepository)
+      .persist(Mockito.any(), Mockito.any(), Mockito.any());
     var input = new CreateTaskCommand.Input("owner", UserRole.PRODUCT_OWNER, request);
     Assertions.assertThrows(UserNotFoundException.class, () -> createTaskCommand.execute(input));
   }

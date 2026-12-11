@@ -4,6 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
+
 import krilovs.andrejs.app.dto.TaskCreateRequest;
 import krilovs.andrejs.app.dto.TaskResponse;
 import krilovs.andrejs.app.entity.UserRole;
@@ -17,11 +18,15 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequestScoped
 public class CreateTaskCommand implements ServiceCommand<CreateTaskCommand.Input, TaskResponse> {
-  public record Input(String actor, UserRole actorRole, TaskCreateRequest request) {}
 
-  @Inject TaskRepository taskRepository;
+  public record Input(String actor, UserRole actorRole, TaskCreateRequest request) {
+  }
 
-  @Inject TaskMapper taskMapper;
+  @Inject
+  TaskRepository taskRepository;
+
+  @Inject
+  TaskMapper taskMapper;
 
   @Override
   @Transactional
@@ -35,7 +40,8 @@ public class CreateTaskCommand implements ServiceCommand<CreateTaskCommand.Input
 
     try {
       taskRepository.persist(task, input.actor(), assignedTo);
-    } catch (PersistenceException e) {
+    }
+    catch (PersistenceException e) {
       log.warn("Task not created. Creator or assignee does not exist");
       throw new UserNotFoundException("Task creator or assignee not found");
     }

@@ -1,0 +1,48 @@
+// Покрытие тестами (JaCoCo); подключается из build.gradle: apply from: 'jacoco.gradle'
+// Плагин 'jacoco' применяется в блоке plugins build.gradle
+
+jacoco {
+  toolVersion = "0.8.16"
+}
+
+jacocoTestReport {
+  dependsOn test
+
+  reports {
+    xml.required = true
+    html.required = true
+    html.outputLocation = layout.buildDirectory.dir("jacocoHtml")
+  }
+}
+
+jacocoTestCoverageVerification {
+  dependsOn jacocoTestReport
+
+  violationRules {
+    rule {
+      enabled = true
+      element = 'BUNDLE'
+
+      limit {
+        counter = 'INSTRUCTION'
+        value = 'COVEREDRATIO'
+        minimum = 0.7
+      }
+
+      limit {
+        counter = 'BRANCH'
+        value = 'COVEREDRATIO'
+        minimum = 0.7
+      }
+    }
+  }
+}
+
+// отчёт строится после каждого прогона тестов, а порог покрытия проверяется в check
+tasks.named('test') {
+  finalizedBy jacocoTestReport
+}
+
+tasks.named('check') {
+  dependsOn jacocoTestCoverageVerification
+}

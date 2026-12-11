@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,11 +25,21 @@ import lombok.experimental.FieldDefaults;
 @Setter
 @Entity
 @Table(name = "task_history_table")
-@AttributeOverrides({
-  @AttributeOverride(name = "createdAt", column = @Column(name = "tht_created_at")),
-  @AttributeOverride(name = "updatedAt", column = @Column(name = "tht_updated_at")),
-  @AttributeOverride(name = "version", column = @Column(name = "tht_version"))
-})
+@AttributeOverrides(
+  {
+      @AttributeOverride(
+        name = "createdAt",
+        column = @Column(name = "tht_created_at")
+      ),
+      @AttributeOverride(
+        name = "updatedAt",
+        column = @Column(name = "tht_updated_at")
+      ),
+      @AttributeOverride(
+        name = "version",
+        column = @Column(name = "tht_version")
+      )}
+)
 @ToString(exclude = {"changedBy", "task"})
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TaskHistory extends BaseEntity {

@@ -4,6 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
+
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.mapper.exception.UserAlreadyExistsException;
@@ -16,11 +17,15 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequestScoped
 public class RegistrationCommand implements ServiceCommand<UserRegistrationRequest, UserResponse> {
-  @Inject UserRepository userRepository;
 
-  @Inject UserMapper userMapper;
+  @Inject
+  UserRepository userRepository;
 
-  @Inject PasswordService passwordService;
+  @Inject
+  UserMapper userMapper;
+
+  @Inject
+  PasswordService passwordService;
 
   @Override
   @Transactional
@@ -32,10 +37,10 @@ public class RegistrationCommand implements ServiceCommand<UserRegistrationReque
     try {
       userRepository.persistUser(userEntity);
       log.info("Persisted new user into database");
-    } catch (PersistenceException e) {
+    }
+    catch (PersistenceException e) {
       log.warn("User not created. Username already exists");
-      throw new UserAlreadyExistsException(
-          "User with username '%s' already exists".formatted(input.username()));
+      throw new UserAlreadyExistsException("User with username '%s' already exists".formatted(input.username()));
     }
 
     return userMapper.toDto(userEntity);

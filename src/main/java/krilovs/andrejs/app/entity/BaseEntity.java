@@ -1,9 +1,11 @@
 package krilovs.andrejs.app.entity;
 
+import java.time.Instant;
+
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Version;
-import java.time.Instant;
+
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,7 +20,8 @@ public abstract class BaseEntity {
 
   Instant updatedAt;
 
-  @Version Long version;
+  @Version
+  Long version;
 
   @PrePersist
   protected void onCreate() {
@@ -27,7 +30,6 @@ public abstract class BaseEntity {
     updatedAt = now;
   }
 
-  /** Не callback: updatedAt обновляют сущности, которым это нужно (у User - только logout). */
   protected void onUpdate() {
     updatedAt = Instant.now();
   }

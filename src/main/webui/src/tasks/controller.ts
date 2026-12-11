@@ -147,7 +147,13 @@ export const useTaskForm = (task: Task | undefined, onSaved: (status: TaskStatus
         description: form.description.trim() || undefined,
         assignedTo: form.assignedTo || undefined
       }
-      if (task) await updateTask(task.id, { ...content, currentStatus: task.status, status: status.value })
+      if (task)
+        await updateTask(task.id, {
+          ...content,
+          currentStatus: task.status,
+          version: task.version,
+          status: status.value
+        })
       else await createTask({ ...content, title: form.title.trim() })
       onSaved(status.value, form.title.trim())
     })

@@ -1,14 +1,17 @@
 package krilovs.andrejs.app.controller.user;
 
-import io.quarkus.test.common.http.TestHTTPEndpoint;
-import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.RestAssured;
-import io.restassured.http.ContentType;
-import io.restassured.response.ValidatableResponse;
+import java.util.Map;
+
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
-import java.util.Map;
+
+import io.quarkus.test.common.http.TestHTTPEndpoint;
+import io.quarkus.test.junit.QuarkusTest;
+
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import krilovs.andrejs.app.controller.UserFacade;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.service.PasswordService;
@@ -20,9 +23,12 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
 class UserUpdateTest {
-  @Inject EntityManager entityManager;
 
-  @Inject PasswordService passwordService;
+  @Inject
+  EntityManager entityManager;
+
+  @Inject
+  PasswordService passwordService;
 
   @BeforeEach
   @Transactional
@@ -44,10 +50,10 @@ class UserUpdateTest {
 
     patch(token, "dev", Map.of("email", "dev@test.email")).statusCode(204);
     RestAssured.given()
-        .cookie("auth_token", token)
-        .get()
-        .then()
-        .body("find { it.username == 'dev' }.email", Matchers.equalTo("dev@test.email"));
+      .cookie("auth_token", token)
+      .get()
+      .then()
+      .body("find { it.username == 'dev' }.email", Matchers.equalTo("dev@test.email"));
   }
 
   @Test
@@ -67,31 +73,29 @@ class UserUpdateTest {
 
   private ValidatableResponse patch(String token, String username, Map<String, String> body) {
     return RestAssured.given()
-        .cookie("auth_token", token)
-        .contentType(ContentType.JSON)
-        .body(body)
-        .patch("/" + username)
-        .then();
+      .cookie("auth_token", token)
+      .contentType(ContentType.JSON)
+      .body(body)
+      .patch("/" + username)
+      .then();
   }
 
   private String loginAs(String username) {
     return RestAssured.given()
-        .contentType(ContentType.JSON)
-        .body(new UserLoginRequest(username, "password"))
-        .post("/login")
-        .then()
-        .statusCode(204)
-        .extract()
-        .cookie("auth_token");
+      .contentType(ContentType.JSON)
+      .body(new UserLoginRequest(username, "password"))
+      .post("/login")
+      .then()
+      .statusCode(204)
+      .extract()
+      .cookie("auth_token");
   }
 
   private void insertUser(String username, String role) {
-    var sql =
-        """
-        insert into test.user_table (ut_username, ut_password, ut_role, ut_created_at, ut_updated_at)
-        values ('%s', '%s', %s, now(), now())
-        """
-            .formatted(username, passwordService.hashPassword("password"), role);
+    var sql = """
+      insert into test.user_table (ut_username, ut_password, ut_role, ut_created_at, ut_updated_at)
+      values ('%s', '%s', %s, now(), now())
+      """.formatted(username, passwordService.hashPassword("password"), role);
     entityManager.createNativeStatement(sql).execute();
   }
 

@@ -1,12 +1,14 @@
 package krilovs.andrejs.app.service;
 
-import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.RequestScoped;
+
 import lombok.extern.slf4j.Slf4j;
 import org.mindrot.jbcrypt.BCrypt;
 
 @Slf4j
-@ApplicationScoped
+@RequestScoped
 public class PasswordService {
+
   public String hashPassword(String plainPassword) {
     return BCrypt.hashpw(plainPassword, BCrypt.gensalt());
   }

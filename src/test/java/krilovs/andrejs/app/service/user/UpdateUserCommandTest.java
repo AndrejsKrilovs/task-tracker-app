@@ -3,6 +3,7 @@ package krilovs.andrejs.app.service.user;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
+
 import krilovs.andrejs.app.dto.UserUpdateRequest;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -21,20 +21,22 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateUserCommandTest {
-  @InjectMocks UpdateUserCommand updateUserCommand;
 
-  @Mock UserRepository userRepository;
+  @InjectMocks
+  UpdateUserCommand updateUserCommand;
+
+  @Mock
+  UserRepository userRepository;
 
   UserUpdateRequest empty = new UserUpdateRequest(null, null, null, null);
 
   @ParameterizedTest
   @MethodSource("updates")
-  void shouldUpdateOnlyAllowedSentFields(
-      String actor, UserRole actorRole, String role, Map<String, Object> expected) {
-    Mockito.when(userRepository.update("dev", expected)).thenReturn(1);
+  void shouldUpdateOnlyAllowedSentFields(Update update) {
+    Mockito.when(userRepository.update("dev", update.expected())).thenReturn(1);
 
-    var request = new UserUpdateRequest(role, "a@b.c", null, " ");
-    updateUserCommand.execute(new UpdateUserCommand.Input(actor, actorRole, "dev", request));
+    var request = new UserUpdateRequest(update.role(), "a@b.c", null, " ");
+    updateUserCommand.execute(new UpdateUserCommand.Input(update.actor(), update.actorRole(), "dev", request));
   }
 
   @Test
@@ -62,15 +64,19 @@ class UpdateUserCommandTest {
     return changes;
   }
 
-  static Stream<Arguments> updates() {
+  static Stream<Update> updates() {
     return Stream.of(
-        Arguments.of(
-            "owner",
-            UserRole.PRODUCT_OWNER,
-            "QA_SPECIALIST",
-            changesWithRole(UserRole.QA_SPECIALIST)),
-        Arguments.of("owner", UserRole.PRODUCT_OWNER, " ", changesWithRole(null)),
-        Arguments.of("owner", UserRole.PRODUCT_OWNER, null, changes()),
-        Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "QA_SPECIALIST", changes()));
+      new Update("owner", UserRole.PRODUCT_OWNER, "QA_SPECIALIST", changesWithRole(UserRole.QA_SPECIALIST)),
+      new Update("owner", UserRole.PRODUCT_OWNER, " ", changesWithRole(null)),
+      new Update("owner", UserRole.PRODUCT_OWNER, null, changes()),
+      new Update("dev", UserRole.SOFTWARE_DEVELOPER, "QA_SPECIALIST", changes())
+    );
+  }
+
+  record Update(
+    String actor,
+    UserRole actorRole,
+    String role,
+    Map<String, Object> expected) {
   }
 }

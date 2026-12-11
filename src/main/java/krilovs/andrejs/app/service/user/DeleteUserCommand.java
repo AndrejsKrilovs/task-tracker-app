@@ -4,6 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
+
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserInUseException;
@@ -15,9 +16,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequestScoped
 public class DeleteUserCommand implements ServiceCommand<DeleteUserCommand.Input, Void> {
-  public record Input(String actor, UserRole actorRole, String username) {}
 
-  @Inject UserRepository userRepository;
+  public record Input(String actor, UserRole actorRole, String username) {
+  }
+
+  @Inject
+  UserRepository userRepository;
 
   @Override
   @Transactional
@@ -31,15 +35,14 @@ public class DeleteUserCommand implements ServiceCommand<DeleteUserCommand.Input
 
     try {
       if (userRepository.delete(input.username()) == 0) {
-        throw new UserNotFoundException(
-            "User with username '%s' not found".formatted(input.username()));
+        throw new UserNotFoundException("User with username '%s' not found".formatted(input.username()));
       }
       log.info("User '{}' deleted", input.username());
       return null;
-    } catch (PersistenceException e) {
+    }
+    catch (PersistenceException e) {
       log.warn("User '{}' is assigned to some tasks", input.username());
-      throw new UserInUseException(
-          "User '%s' cannot be deleted: it has related tasks".formatted(input.username()));
+      throw new UserInUseException("User '%s' cannot be deleted: it has related tasks".formatted(input.username()));
     }
   }
 }

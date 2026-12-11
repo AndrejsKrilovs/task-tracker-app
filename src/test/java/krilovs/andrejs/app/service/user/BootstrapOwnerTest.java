@@ -1,7 +1,9 @@
 package krilovs.andrejs.app.service.user;
 
-import io.quarkus.runtime.StartupEvent;
 import java.util.Optional;
+
+import io.quarkus.runtime.StartupEvent;
+
 import krilovs.andrejs.app.entity.User;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.repository.UserRepository;
@@ -19,11 +21,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class BootstrapOwnerTest {
-  @InjectMocks BootstrapOwner bootstrapOwner;
 
-  @Mock UserRepository userRepository;
+  @InjectMocks
+  BootstrapOwner bootstrapOwner;
 
-  @Mock PasswordService passwordService;
+  @Mock
+  UserRepository userRepository;
+
+  @Mock
+  PasswordService passwordService;
 
   StartupEvent event = new StartupEvent();
 
@@ -55,8 +61,9 @@ class BootstrapOwnerTest {
 
   @ParameterizedTest
   @CsvSource(
-      value = {"owner,", "owner,' '", ",secret", "' ',secret"},
-      nullValues = "")
+    value = {"owner,", "owner,' '", ",secret", "' ',secret"},
+    nullValues = ""
+  )
   void shouldSkipWhenNotConfigured(String name, String pass) {
     bootstrapOwner.username = Optional.ofNullable(name);
     bootstrapOwner.password = Optional.ofNullable(pass);

@@ -9,11 +9,10 @@ indent_style = space
 indent_size = 2
 
 [*.java]
-# google-java-format: 2 пробела, продолжение строки 4, ширина 100
-max_line_length = 100
+max_line_length = 120
 
-[*.{properties,gradle}]
-indent_size = 4
+[**/controller/*.java]
+max_line_length = 150
 
 [*.md]
 trim_trailing_whitespace = false

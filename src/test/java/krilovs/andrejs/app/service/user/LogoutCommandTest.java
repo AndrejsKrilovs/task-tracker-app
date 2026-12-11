@@ -1,9 +1,11 @@
 package krilovs.andrejs.app.service.user;
 
 import java.time.Instant;
+
+import org.eclipse.microprofile.jwt.JsonWebToken;
+
 import krilovs.andrejs.app.repository.RevokedTokenRepository;
 import krilovs.andrejs.app.repository.UserRepository;
-import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -13,13 +15,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class LogoutCommandTest {
-  @InjectMocks LogoutCommand logoutCommand;
 
-  @Mock RevokedTokenRepository revokedTokenRepository;
+  @InjectMocks
+  LogoutCommand logoutCommand;
 
-  @Mock UserRepository userRepository;
+  @Mock
+  RevokedTokenRepository revokedTokenRepository;
 
-  @Mock JsonWebToken jwt;
+  @Mock
+  UserRepository userRepository;
+
+  @Mock
+  JsonWebToken jwt;
 
   @Test
   void shouldRevokeTokenUntilItsExpirationAndTouchUser() {

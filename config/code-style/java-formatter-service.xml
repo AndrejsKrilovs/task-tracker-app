@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<profiles version="21">
+  <profile kind="CodeFormatterProfile" name="QuarkusJava25ServiceStyle" version="21">
+    <!-- СЕРВИСЫ: общий профиль + ширина 150 -->
+    <setting id="org.eclipse.jdt.core.formatter.lineSplit" value="150"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.line_length" value="150"/>
+  </profile>
+</profiles>

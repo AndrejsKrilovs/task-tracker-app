@@ -1,8 +1,10 @@
 package krilovs.andrejs.app.service.task;
 
+import java.util.List;
+
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import java.util.List;
+
 import krilovs.andrejs.app.dto.AssigneeResponse;
 import krilovs.andrejs.app.entity.TaskStatus;
 import krilovs.andrejs.app.entity.UserRole;
@@ -14,13 +16,19 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RequestScoped
-public class ListAssigneesCommand
-    implements ServiceCommand<ListAssigneesCommand.Input, List<AssigneeResponse>> {
-  public record Input(UserRole actorRole, TaskStatus status) {}
+public class ListAssigneesCommand implements ServiceCommand<ListAssigneesCommand.Input, List<AssigneeResponse>> {
 
-  @Inject UserRepository userRepository;
+  public record Input(UserRole actorRole, TaskStatus status) {
+  }
 
-  @Inject UserMapper userMapper;
+  @Inject
+  UserRepository userRepository;
+
+  @Inject
+  UserMapper userMapper;
+
+  @Inject
+  TaskWorkflow taskWorkflow;
 
   @Override
   public List<AssigneeResponse> execute(Input input) {
@@ -28,11 +36,7 @@ public class ListAssigneesCommand
       log.warn("User without role cannot assign tasks");
       throw new UserForbiddenException("Assign a role to the user first");
     }
-    var result =
-        userRepository
-            .findByRoles(TaskWorkflow.rolesOf(input.status()))
-            .map(userMapper::toAssignee)
-            .toList();
+    var result = userRepository.findByRoles(taskWorkflow.rolesOf(input.status())).map(userMapper::toAssignee).toList();
     log.info("Selected {} users", result.size());
     return result;
   }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<profiles version="21">
+  <profile kind="CodeFormatterProfile" name="QuarkusJava25TestStyle" version="21">
+    <!-- ТЕСТЫ: общий профиль + цепочки как у repository + компоненты record по одному в строке -->
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_selector_in_method_invocation" value="80"/>
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_record_components" value="49"/>
+    <setting id="org.eclipse.jdt.core.formatter.insert_new_line_in_empty_record_declaration" value="insert"/>
+  </profile>
+</profiles>

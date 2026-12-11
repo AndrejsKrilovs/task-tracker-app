@@ -1,7 +1,9 @@
 package krilovs.andrejs.app.service.user;
 
-import jakarta.persistence.PersistenceException;
 import java.util.stream.Stream;
+
+import jakarta.persistence.PersistenceException;
+
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserInUseException;
@@ -20,9 +22,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteUserCommandTest {
-  @InjectMocks DeleteUserCommand deleteUserCommand;
 
-  @Mock UserRepository userRepository;
+  @InjectMocks
+  DeleteUserCommand deleteUserCommand;
+
+  @Mock
+  UserRepository userRepository;
 
   @Test
   void shouldDeleteUserForManager() {
@@ -54,11 +59,12 @@ class DeleteUserCommandTest {
 
   static Stream<Arguments> forbidden() {
     return Stream.of(
-        // не менеджеры: без роли и обычные роли
-        Arguments.of("dev", null, "owner"),
-        Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "owner"),
-        Arguments.of("dev", UserRole.QA_SPECIALIST, "owner"),
-        // менеджер не может удалить себя
-        Arguments.of("owner", UserRole.PRODUCT_OWNER, "owner"));
+      // не менеджеры: без роли и обычные роли
+      Arguments.of("dev", null, "owner"),
+      Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "owner"),
+      Arguments.of("dev", UserRole.QA_SPECIALIST, "owner"),
+      // менеджер не может удалить себя
+      Arguments.of("owner", UserRole.PRODUCT_OWNER, "owner")
+    );
   }
 }

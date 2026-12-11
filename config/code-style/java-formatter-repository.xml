@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<profiles version="21">
+  <profile kind="CodeFormatterProfile" name="QuarkusJava25RepositoryStyle" version="21">
+    <!-- REPOSITORY: общий профиль + цепочки вызовов: первый вызов на строке с объектом, остальные переносятся при длинной строке -->
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_selector_in_method_invocation" value="80"/>
+  </profile>
+</profiles>

@@ -1,0 +1,67 @@
+def styleDir = "${rootDir}/config/code-style"
+
+// Классы плагина Spotless из блока plugins недоступны подключаемому скрипту через import,
+// поэтому берём их из загрузчика классов самого расширения spotless
+def spotlessLoader = spotless.class.classLoader
+def javaExtension = spotlessLoader.loadClass('com.diffplug.gradle.spotless.JavaExtension')
+def lineEnding = spotlessLoader.loadClass('com.diffplug.spotless.LineEnding')
+
+checkstyle {
+  toolVersion = '10.21.4'
+  configFile = file("${styleDir}/checkstyle.xml")
+  ignoreFailures = false
+  maxWarnings = 0
+}
+
+// Исключаем сгенерированный MapStruct-код из проверки Checkstyle
+tasks.withType(Checkstyle).configureEach {
+  exclude '**/generated/**'
+}
+
+// Профили Eclipse: java-formatter.xml - общий, java-formatter-<имя>.xml только дополняет и переопределяет его
+// (последний файл главнее). Остальной main-код (mapper) форматируется общим профилем.
+def profiles = [
+  controller: 'src/main/java/**/controller/*.java',
+  dto       : 'src/main/java/**/dto/*.java',
+  entity    : 'src/main/java/**/entity/*.java',
+  repository: 'src/main/java/**/repository/*.java',
+  service   : 'src/main/java/**/service/**/*.java',
+  test      : 'src/test/java/**/*.java'
+]
+
+spotless {
+  lineEndings = lineEnding.UNIX
+
+  java {
+    target 'src/main/java/**/*.java'
+    targetExclude profiles.findAll { it.key != 'test' }.values()
+    eclipse('4.35').configFile("${styleDir}/java-formatter.xml")
+    importOrderFile("${styleDir}/spotless.importorder")
+    removeUnusedImports()
+    trimTrailingWhitespace()
+    endWithNewline()
+    toggleOffOn()
+  }
+
+  profiles.each { profile, sources ->
+    format(profile, javaExtension) {
+      target sources
+      eclipse('4.35').configFile("${styleDir}/java-formatter.xml", "${styleDir}/java-formatter-${profile}.xml")
+      importOrderFile("${styleDir}/spotless.importorder")
+      removeUnusedImports()
+      trimTrailingWhitespace()
+      endWithNewline()
+      toggleOffOn()
+    }
+  }
+}
+
+// Локально код форматируется автоматически перед компиляцией (а значит и перед checkstyle и тестами);
+// в CI только проверяется, чтобы сборка не меняла исходники
+tasks.named('compileJava') {
+  if (!System.getenv('CI')) dependsOn 'spotlessApply'
+}
+
+tasks.named('check') {
+  dependsOn 'spotlessCheck'
+}

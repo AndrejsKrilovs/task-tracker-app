@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<profiles version="21">
+  <profile kind="CodeFormatterProfile" name="QuarkusJava25ControllerStyle" version="21">
+    <!-- КОНТРОЛЛЕРЫ: общий профиль + ширина 150 и пустая строка после "class X {" -->
+    <setting id="org.eclipse.jdt.core.formatter.lineSplit" value="150"/>
+    <setting id="org.eclipse.jdt.core.formatter.comment.line_length" value="150"/>
+    <setting id="org.eclipse.jdt.core.formatter.blank_lines_before_first_class_body_declaration" value="1"/>
+  </profile>
+</profiles>
