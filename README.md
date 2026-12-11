@@ -68,7 +68,7 @@ empty or the user already exists).
 
 ### 🧪 Tests
 
-Integration tests run on in-memory H2 (schema `test`, its own changelog in `src/test/resources/db`), no Docker needed:
+Integration tests run on a real PostgreSQL 17 started by Quarkus Dev Services (Testcontainers, schema `test`, the same Liquibase migrations as the app); Docker must be running:
 `./gradlew test`. Test settings live in `src/test/resources/application.properties` (`%test.` overrides).
 The test key pair in `src/test/resources` is test-only and is the only key pair kept in git.
 

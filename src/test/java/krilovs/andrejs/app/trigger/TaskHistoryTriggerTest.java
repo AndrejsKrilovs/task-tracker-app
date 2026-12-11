@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Проверяет логику истории на H2: триггер подключается только на время теста, остальные тесты его не видят. */
+/** Проверяет настоящий триггер истории из миграции 006 на PostgreSQL (Testcontainers). */
 @QuarkusTest
 class TaskHistoryTriggerTest {
   static final String CREATED = "owner,null,READY_FOR_DEVELOPMENT,null";
@@ -34,12 +34,6 @@ class TaskHistoryTriggerTest {
       insert into test.user_table (ut_username, ut_password, ut_role, ut_created_at, ut_updated_at)
       values ('owner', 'x', 'PRODUCT_OWNER', now(), now()), ('dev', 'x', 'SOFTWARE_DEVELOPER', now(), now())
       """);
-    sql("alter table test.task_history_table add column if not exists tht_assigned_to_from varchar(30)");
-    sql("alter table test.task_history_table add column if not exists tht_assigned_to_to varchar(30)");
-    sql(
-      "create trigger if not exists test.trg_task_history after insert, update on test.task_table for each row call \""
-        + H2TaskHistoryTrigger.class.getName() + "\""
-    );
     sql("""
       insert into test.task_table (tt_title, tt_status, tt_created_by, tt_created_at, tt_updated_at, tt_version)
       values ('Title', 'READY_FOR_DEVELOPMENT', 'owner', now(), now(), 0)
@@ -50,7 +44,6 @@ class TaskHistoryTriggerTest {
   @Transactional
   void tearDown() {
     clean();
-    sql("drop trigger if exists test.trg_task_history");
   }
 
   @Test

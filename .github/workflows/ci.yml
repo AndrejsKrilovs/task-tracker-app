@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Spotless, Checkstyle, tests, JaCoCo)
+    runs-on: ubuntu-latest
+    env:
+      # CI only checks formatting (spotlessCheck), it never rewrites files
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      # Tests start PostgreSQL through Quarkus Dev Services (Testcontainers); Docker is preinstalled on the runner.
+      # The build also runs the frontend build through Quinoa
+      - run: ./gradlew build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            build/reports/tests
+            build/reports/jacoco
+            build/reports/checkstyle
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend (format, lint, types)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/main/webui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.14.0
+          cache: npm
+          cache-dependency-path: src/main/webui/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run build

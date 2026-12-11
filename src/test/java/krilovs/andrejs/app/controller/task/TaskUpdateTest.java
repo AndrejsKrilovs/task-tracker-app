@@ -143,6 +143,7 @@ class TaskUpdateTest {
 
   private void clean() {
     entityManager.createNativeStatement("delete from test.revoked_token_table").execute();
+    entityManager.createNativeStatement("delete from test.task_history_table").execute();
     entityManager.createNativeStatement("delete from test.task_table").execute();
     entityManager.createNativeStatement("delete from test.user_table").execute();
   }

@@ -40,7 +40,6 @@ dependencies {
   annotationProcessor platform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusPlatformVersion}")
   annotationProcessor 'org.hibernate.orm:hibernate-processor'
 
-  testImplementation 'com.h2database:h2'
   testImplementation 'io.quarkus:quarkus-junit'
   testImplementation 'io.rest-assured:rest-assured'
   testImplementation 'io.quarkus:quarkus-junit-mockito'

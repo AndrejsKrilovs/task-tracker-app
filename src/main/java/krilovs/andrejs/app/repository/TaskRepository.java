@@ -2,11 +2,12 @@ package krilovs.andrejs.app.repository;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaUpdate;
+import jakarta.persistence.metamodel.SingularAttribute;
 
 import krilovs.andrejs.app.entity.Task;
 import krilovs.andrejs.app.entity.TaskStatus;
@@ -27,14 +28,17 @@ public class TaskRepository {
     entityManager.flush();
   }
 
-  public int update(TaskVersion expected, Map<String, Object> changes) {
+  public int update(TaskVersion expected, TaskChanges changes) {
     var cb = entityManager.getCriteriaBuilder();
     var update = cb.createCriteriaUpdate(Task.class);
     var task = update.from(Task.class);
-    changes.keySet().stream().filter(field -> changes.get(field) != null).forEach(field -> {
-      var value = changes.get(field);
-      update.set(field, field.equals(Task_.ASSIGNED_TO) ? entityManager.getReference(User.class, value) : value);
-    });
+    setIfPresent(update, Task_.status, changes.status());
+    setIfPresent(update, Task_.updatedBy, changes.updatedBy());
+    setIfPresent(update, Task_.description, changes.description());
+    setIfPresent(update, Task_.title, changes.title());
+    if (changes.assignedTo() != null) {
+      update.set(Task_.assignedTo, entityManager.getReference(User.class, changes.assignedTo()));
+    }
 
     update.set(Task_.updatedAt, Instant.now());
     update.set(Task_.version, cb.sum(task.get(Task_.version), 1L));
@@ -44,6 +48,12 @@ public class TaskRepository {
       cb.equal(task.get(Task_.version), expected.version())
     );
     return entityManager.createStatement(update).execute();
+  }
+
+  private static <V> void setIfPresent(CriteriaUpdate<Task> update, SingularAttribute<Task, V> attribute, V value) {
+    if (value != null) {
+      update.set(attribute, value);
+    }
   }
 
   public List<Task> findByStatus(TaskStatus status, Integer offset, Integer limit) {

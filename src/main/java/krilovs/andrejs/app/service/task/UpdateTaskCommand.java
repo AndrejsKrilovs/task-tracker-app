@@ -1,18 +1,16 @@
 package krilovs.andrejs.app.service.task;
 
-import java.util.LinkedHashMap;
-
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 
 import krilovs.andrejs.app.dto.TaskUpdateRequest;
-import krilovs.andrejs.app.entity.Task_;
 import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.TaskConflictException;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
+import krilovs.andrejs.app.repository.TaskChanges;
 import krilovs.andrejs.app.repository.TaskRepository;
 import krilovs.andrejs.app.repository.TaskVersion;
 import krilovs.andrejs.app.service.ServiceCommand;
@@ -47,14 +45,8 @@ public class UpdateTaskCommand implements ServiceCommand<UpdateTaskCommand.Input
       throw new UserForbiddenException("Your role cannot change this task");
     }
 
-    var changes = new LinkedHashMap<String, Object>();
-    changes.put(Task_.STATUS, request.status());
-    changes.put(Task_.UPDATED_BY, input.actor());
-    changes.put(Task_.DESCRIPTION, request.description());
-    changes.put(Task_.ASSIGNED_TO, textOrNull(request.assignedTo()));
-    if (input.actorRole().canCreateTasks()) {
-      changes.put(Task_.TITLE, textOrNull(request.title()));
-    }
+    var title = input.actorRole().canCreateTasks() ? textOrNull(request.title()) : null;
+    var changes = new TaskChanges(request.status(), input.actor(), request.description(), textOrNull(request.assignedTo()), title);
 
     int updated;
     try {

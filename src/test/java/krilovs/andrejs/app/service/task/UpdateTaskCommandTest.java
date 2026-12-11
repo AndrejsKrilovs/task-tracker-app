@@ -1,6 +1,5 @@
 package krilovs.andrejs.app.service.task;
 
-import java.util.LinkedHashMap;
 import java.util.stream.Stream;
 
 import jakarta.persistence.PersistenceException;
@@ -11,6 +10,7 @@ import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.TaskConflictException;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
+import krilovs.andrejs.app.repository.TaskChanges;
 import krilovs.andrejs.app.repository.TaskRepository;
 import krilovs.andrejs.app.repository.TaskVersion;
 import org.junit.jupiter.api.Assertions;
@@ -41,13 +41,8 @@ class UpdateTaskCommandTest {
   @ParameterizedTest
   @MethodSource("updates")
   void shouldUpdateTask(Update update) {
-    var changes = new LinkedHashMap<String, Object>();
-    changes.put("status", update.to());
-    changes.put("updatedBy", "actor");
-    changes.put("description", "details");
-    changes.put("assignedTo", update.expectedAssignee());
-    if (update.withTitle())
-      changes.put("title", "title");
+    var title = update.withTitle() ? "title" : null;
+    var changes = new TaskChanges(update.to(), "actor", "details", update.expectedAssignee(), title);
     Mockito.when(taskRepository.update(new TaskVersion(1L, update.from(), 1L), changes)).thenReturn(1);
 
     var request = request(update.from(), update.to(), update.assignedTo());
@@ -89,20 +84,20 @@ class UpdateTaskCommandTest {
 
   @Test
   void shouldThrowNotFoundWhenNothingUpdated() {
-    Mockito.when(taskRepository.update(Mockito.any(), Mockito.anyMap())).thenReturn(0);
+    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any())).thenReturn(0);
     Assertions.assertThrows(UserNotFoundException.class, () -> command.execute(ownerInput()));
   }
 
   @Test
   void shouldThrowConflictWhenTaskWasChanged() {
-    Mockito.when(taskRepository.update(Mockito.any(), Mockito.anyMap())).thenReturn(0);
+    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any())).thenReturn(0);
     Mockito.when(taskRepository.exists(1L)).thenReturn(true);
     Assertions.assertThrows(TaskConflictException.class, () -> command.execute(ownerInput()));
   }
 
   @Test
   void shouldThrowNotFoundWhenAssigneeDoesNotExist() {
-    Mockito.when(taskRepository.update(Mockito.any(), Mockito.anyMap())).thenThrow(new PersistenceException("fk"));
+    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any())).thenThrow(new PersistenceException("fk"));
     Assertions.assertThrows(UserNotFoundException.class, () -> command.execute(ownerInput()));
   }
 

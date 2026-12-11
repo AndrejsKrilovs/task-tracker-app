@@ -32,4 +32,15 @@ class LoginAttemptLimiterTest {
     limiter.reset("user");
     Assertions.assertFalse(limiter.isBlocked("user", NOW));
   }
+
+  @Test
+  void shouldDropStaleAttemptsOfOtherUsers() {
+    for (var i = 0; i < LoginAttemptLimiter.MAX_FAILURES; i++) {
+      limiter.recordFailure("old", NOW);
+    }
+
+    limiter.recordFailure("user", NOW.plus(LoginAttemptLimiter.WINDOW));
+
+    Assertions.assertFalse(limiter.isBlocked("old", NOW));
+  }
 }
