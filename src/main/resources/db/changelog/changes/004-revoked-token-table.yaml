@@ -19,3 +19,15 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_revoked_token_expires_at
+  - changeSet:
+      id: 004-revoked-token-table-indexes
+      author: Andrejs Krilovs
+      changes:
+        # ежечасная очистка: delete ... where rt_expires_at < now
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: revoked_token_table
+            indexName: idx_revoked_token_expires_at
+            columns:
+              - column:
+                  name: rt_expires_at

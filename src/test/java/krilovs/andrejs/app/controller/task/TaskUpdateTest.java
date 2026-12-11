@@ -76,6 +76,18 @@ class TaskUpdateTest {
   }
 
   @Test
+  @Transactional
+  void shouldClearDescriptionAndAssignee() {
+    var assign = new TaskUpdateRequest(
+      TaskStatus.READY_FOR_DEVELOPMENT, TaskStatus.IN_DEVELOPMENT, 0L, null, "Details", "dev"
+    );
+    update("owner", taskId, assign).statusCode(204);
+
+    var clear = new TaskUpdateRequest(TaskStatus.IN_DEVELOPMENT, TaskStatus.IN_DEVELOPMENT, 1L, null, null, null);
+    update("owner", taskId, clear).statusCode(204);
+  }
+
+  @Test
   void shouldReturnBadRequestWithoutStatus() {
     update("owner", taskId, request(null)).statusCode(400);
   }

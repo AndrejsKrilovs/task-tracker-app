@@ -72,5 +72,11 @@ public record UserResponse(
       title = "Can create tasks",
       description = "True when the user role may create tasks"
     )
-    Boolean canCreateTask) {
+    Boolean canCreateTask,
+    @Schema(
+      readOnly = true,
+      title = "Can delete users",
+      description = "True when the user role may delete other users"
+    )
+    Boolean canDeleteUsers) {
 }

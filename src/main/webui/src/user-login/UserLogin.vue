@@ -3,6 +3,7 @@
     <form class="login-form" @submit.prevent="submit">
       <h2 class="form-title">Welcome form</h2>
 
+      <Notice v-if="sessionExpired" type="error">Session expired, please sign in again</Notice>
       <Notice v-if="errors.error" type="error">{{ errors.error }}</Notice>
 
       <Field v-for="field in loginFields" :key="field.key" :label="field.label" :error="errors[field.key]">
@@ -31,7 +32,7 @@ import Notice from '@/components/Notice.vue'
 import { loginFields } from '@/user-login/fields'
 import { useLoginForm } from '@/user-login/controller'
 
-const { form, busy, errors, submit } = useLoginForm()
+const { form, busy, errors, submit, sessionExpired } = useLoginForm()
 </script>
 
 <style scoped lang="scss">

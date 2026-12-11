@@ -26,7 +26,7 @@ class CurrentUserCommandTest {
 
   @Test
   void shouldReturnUserBuiltFromToken() {
-    var response = new UserResponse("username", null, null, null, null, null, null, null, false, false);
+    var response = new UserResponse("username", null, null, null, null, null, null, null, false, false, false);
     Mockito.when(tokenService.fromToken(jwt)).thenReturn(response);
     Assertions.assertSame(response, currentUserCommand.execute(jwt));
   }

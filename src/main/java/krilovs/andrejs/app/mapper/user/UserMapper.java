@@ -54,6 +54,10 @@ public interface UserMapper {
     ignore = true
   )
   @Mapping(
+    target = "canDeleteUsers",
+    ignore = true
+  )
+  @Mapping(
     target = "availableStatuses",
     ignore = true
   )

@@ -1,6 +1,6 @@
 package krilovs.andrejs.app.service.task;
 
-import jakarta.persistence.PersistenceException;
+import java.sql.SQLException;
 
 import krilovs.andrejs.app.dto.TaskCreateRequest;
 import krilovs.andrejs.app.entity.Task;
@@ -9,6 +9,7 @@ import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
 import krilovs.andrejs.app.mapper.task.TaskMapper;
 import krilovs.andrejs.app.repository.TaskRepository;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,7 +71,7 @@ class CreateTaskCommandTest {
 
   @Test
   void shouldThrowNotFoundWhenCreatorOrAssigneeDoesNotExist() {
-    Mockito.doThrow(new PersistenceException("fk"))
+    Mockito.doThrow(new ConstraintViolationException("fk", new SQLException("fk"), "fk"))
       .when(taskRepository)
       .persist(Mockito.any(), Mockito.any(), Mockito.any());
     var input = new CreateTaskCommand.Input("owner", UserRole.PRODUCT_OWNER, request);

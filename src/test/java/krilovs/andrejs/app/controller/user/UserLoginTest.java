@@ -14,10 +14,13 @@ import io.restassured.http.ContentType;
 import krilovs.andrejs.app.controller.UserFacade;
 import krilovs.andrejs.app.dto.UserLoginRequest;
 import krilovs.andrejs.app.service.PasswordService;
+import krilovs.andrejs.app.service.user.LoginAttemptLimiter;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
@@ -28,6 +31,9 @@ class UserLoginTest {
 
   @Inject
   PasswordService passwordService;
+
+  @Inject
+  LoginAttemptLimiter limiter;
 
   @BeforeEach
   @Transactional
@@ -43,6 +49,9 @@ class UserLoginTest {
   @AfterEach
   @Transactional
   void tearDown() {
+    // блокировка идёт по адресу, а все тесты ходят с localhost: снимаем её, чтобы не мешать остальным
+    limiter.reset("127.0.0.1", "locked");
+    limiter.reset("0:0:0:0:0:0:0:1", "locked");
     entityManager.createNativeStatement("delete from test.user_table").execute();
   }
 
@@ -83,6 +92,13 @@ class UserLoginTest {
       .body("status", Matchers.equalTo("Bad Request"))
       .body("path", Matchers.equalTo("/api/v1/task-tracker/users/login"))
       .body("message", Matchers.is(errorMap));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"31,1", "1,73"})
+  void shouldReturnBadRequestForTooLongCredentials(Integer usernameLength, Integer passwordLength) {
+    var request = new UserLoginRequest("u".repeat(usernameLength), "p".repeat(passwordLength));
+    RestAssured.given().contentType(ContentType.JSON).body(request).post("/login").then().statusCode(400);
   }
 
   @Test

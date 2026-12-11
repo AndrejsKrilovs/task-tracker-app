@@ -34,11 +34,11 @@ public class TaskRepository {
     var task = update.from(Task.class);
     setIfPresent(update, Task_.status, changes.status());
     setIfPresent(update, Task_.updatedBy, changes.updatedBy());
-    setIfPresent(update, Task_.description, changes.description());
     setIfPresent(update, Task_.title, changes.title());
-    if (changes.assignedTo() != null) {
-      update.set(Task_.assignedTo, entityManager.getReference(User.class, changes.assignedTo()));
-    }
+    setNullable(update, Task_.description, changes.description());
+
+    var assignee = changes.assignedTo() == null ? null : entityManager.getReference(User.class, changes.assignedTo());
+    setNullable(update, Task_.assignedTo, assignee);
 
     update.set(Task_.updatedAt, Instant.now());
     update.set(Task_.version, cb.sum(task.get(Task_.version), 1L));
@@ -52,6 +52,15 @@ public class TaskRepository {
 
   private static <V> void setIfPresent(CriteriaUpdate<Task> update, SingularAttribute<Task, V> attribute, V value) {
     if (value != null) {
+      update.set(attribute, value);
+    }
+  }
+
+  private <V> void setNullable(CriteriaUpdate<Task> update, SingularAttribute<Task, V> attribute, V value) {
+    if (value == null) {
+      update.set(attribute, entityManager.getCriteriaBuilder().nullLiteral(attribute.getJavaType()));
+    }
+    else {
       update.set(attribute, value);
     }
   }

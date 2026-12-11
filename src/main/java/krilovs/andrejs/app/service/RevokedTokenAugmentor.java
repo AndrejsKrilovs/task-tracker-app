@@ -13,15 +13,19 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import io.smallrye.mutiny.Uni;
 import krilovs.andrejs.app.repository.RevokedTokenRepository;
+import krilovs.andrejs.app.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 
-/** После проверки подписи отклоняет токены, отозванные через /logout. */
+/** После проверки подписи отклоняет токены, отозванные через /logout, и токены с устаревшей ролью. */
 @Slf4j
 @ApplicationScoped
 public class RevokedTokenAugmentor implements SecurityIdentityAugmentor {
 
   @Inject
   RevokedTokenRepository revokedTokenRepository;
+
+  @Inject
+  UserRepository userRepository;
 
   @Inject
   RequestContextController requestContext;
@@ -33,17 +37,27 @@ public class RevokedTokenAugmentor implements SecurityIdentityAugmentor {
         // аутентификация идёт до JAX-RS, поэтому контекст запроса для RequestScoped репозитория включаем сами
         var activated = requestContext.activate();
         try {
+          log.info("Checking if users token is valid");
           if (revokedTokenRepository.isRevoked(jwt.getTokenID())) {
             log.warn("Token has been revoked");
             throw new AuthenticationFailedException("Token has been revoked");
           }
+          log.info("Token is valid");
+
+          // роль в токене - снимок на момент входа: удалённый пользователь и сменённая роль требуют нового входа
+          var account = userRepository.findAccount(jwt.getName());
+          log.info("Checking if users is active");
+          if (account.isEmpty() || account.get().role() != TokenService.roleOf(jwt)) {
+            log.warn("Token no longer matches the user");
+            throw new AuthenticationFailedException("Token no longer matches the user");
+          }
+          log.info("User is alive");
         }
         finally {
           if (activated) {
             requestContext.deactivate();
           }
         }
-        log.info("Token is alive");
         return identity;
       });
     }

@@ -1,5 +1,6 @@
 package krilovs.andrejs.app.service.user;
 
+import java.sql.SQLException;
 import java.util.stream.Stream;
 
 import jakarta.persistence.PersistenceException;
@@ -9,6 +10,7 @@ import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserInUseException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
 import krilovs.andrejs.app.repository.UserRepository;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +32,7 @@ class DeleteUserCommandTest {
   UserRepository userRepository;
 
   @Test
-  void shouldDeleteUserForManager() {
+  void shouldDeleteUserForProductOwner() {
     Mockito.when(userRepository.delete("dev")).thenReturn(1);
 
     deleteUserCommand.execute(new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "dev"));
@@ -39,31 +41,42 @@ class DeleteUserCommandTest {
 
   @ParameterizedTest
   @MethodSource("forbidden")
-  void shouldForbidNonManagerAndSelfDeletion(String actor, UserRole role, String username) {
+  void shouldForbidNonOwnerAndSelfDeletion(String actor, UserRole role, String username) {
     var input = new DeleteUserCommand.Input(actor, role, username);
     Assertions.assertThrows(UserForbiddenException.class, () -> deleteUserCommand.execute(input));
   }
 
   @Test
   void shouldThrowInUseWhenUserHasRelatedData() {
-    Mockito.when(userRepository.delete("dev")).thenThrow(new PersistenceException("fk"));
+    Mockito.when(userRepository.delete("dev"))
+      .thenThrow(new ConstraintViolationException("fk", new SQLException("fk"), "fk_task_created_by"));
     var input = new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "dev");
     Assertions.assertThrows(UserInUseException.class, () -> deleteUserCommand.execute(input));
   }
 
   @Test
-  void shouldThrowNotFoundWhenNothingDeleted() {
+  void shouldRethrowOtherPersistenceFailures() {
+    Mockito.when(userRepository.delete("dev")).thenThrow(new PersistenceException("connection lost"));
+    var input = new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "dev");
+    Assertions.assertThrows(PersistenceException.class, () -> deleteUserCommand.execute(input));
+  }
+
+  @Test
+  void shouldThrowNotFoundForUnknownUser() {
+    Mockito.when(userRepository.delete("ghost")).thenReturn(0);
     var input = new DeleteUserCommand.Input("owner", UserRole.PRODUCT_OWNER, "ghost");
     Assertions.assertThrows(UserNotFoundException.class, () -> deleteUserCommand.execute(input));
   }
 
   static Stream<Arguments> forbidden() {
     return Stream.of(
-      // не менеджеры: без роли и обычные роли
+      // удалять может только владелец продукта: без роли, менеджеры и обычные роли
       Arguments.of("dev", null, "owner"),
       Arguments.of("dev", UserRole.SOFTWARE_DEVELOPER, "owner"),
       Arguments.of("dev", UserRole.QA_SPECIALIST, "owner"),
-      // менеджер не может удалить себя
+      Arguments.of("analyst", UserRole.BUSINESS_ANALYST, "dev"),
+      Arguments.of("master", UserRole.SCRUM_MASTER, "dev"),
+      // владелец не может удалить себя
       Arguments.of("owner", UserRole.PRODUCT_OWNER, "owner")
     );
   }

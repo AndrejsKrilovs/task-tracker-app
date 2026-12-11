@@ -78,6 +78,7 @@ class TokenServiceTest {
     Assertions.assertEquals(TaskStatus.values().length, response.availableStatuses().size());
     Assertions.assertTrue(response.canManageUsers());
     Assertions.assertTrue(response.canCreateTask());
+    Assertions.assertTrue(response.canDeleteUsers());
   }
 
   @ParameterizedTest
@@ -99,6 +100,7 @@ class TokenServiceTest {
     Assertions.assertEquals(role, response.role());
     Assertions.assertEquals(isManager, response.canManageUsers());
     Assertions.assertEquals(isManager, response.canCreateTask());
+    Assertions.assertEquals(role == UserRole.PRODUCT_OWNER, response.canDeleteUsers());
     Assertions.assertEquals(role == null, response.availableStatuses().isEmpty());
   }
 

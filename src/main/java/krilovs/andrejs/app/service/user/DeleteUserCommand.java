@@ -9,6 +9,7 @@ import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserInUseException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
+import krilovs.andrejs.app.repository.PersistenceErrors;
 import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.ServiceCommand;
 import lombok.extern.slf4j.Slf4j;
@@ -26,8 +27,8 @@ public class DeleteUserCommand implements ServiceCommand<DeleteUserCommand.Input
   @Override
   @Transactional
   public Void execute(Input input) {
-    if (input.actorRole() == null || !input.actorRole().canManageUsers()) {
-      throw new UserForbiddenException("Only managers can delete users");
+    if (input.actorRole() == null || !input.actorRole().canDeleteUsers()) {
+      throw new UserForbiddenException("You cannot delete users");
     }
     if (input.actor().equals(input.username())) {
       throw new UserForbiddenException("You cannot delete yourself");
@@ -41,6 +42,9 @@ public class DeleteUserCommand implements ServiceCommand<DeleteUserCommand.Input
       return null;
     }
     catch (PersistenceException e) {
+      if (!PersistenceErrors.isConstraintViolation(e)) {
+        throw e;
+      }
       log.warn("User '{}' is assigned to some tasks", input.username());
       throw new UserInUseException("User '%s' cannot be deleted: it has related tasks".formatted(input.username()));
     }

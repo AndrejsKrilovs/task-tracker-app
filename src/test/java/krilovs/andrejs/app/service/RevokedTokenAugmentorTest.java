@@ -1,5 +1,7 @@
 package krilovs.andrejs.app.service;
 
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import jakarta.enterprise.context.control.RequestContextController;
@@ -11,7 +13,10 @@ import io.quarkus.security.identity.SecurityIdentity;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import io.smallrye.mutiny.Uni;
+import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.repository.RevokedTokenRepository;
+import krilovs.andrejs.app.repository.UserAccount;
+import krilovs.andrejs.app.repository.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,6 +34,9 @@ class RevokedTokenAugmentorTest {
 
   @Mock
   RevokedTokenRepository revokedTokenRepository;
+
+  @Mock
+  UserRepository userRepository;
 
   @Mock
   RequestContextController requestContext;
@@ -50,6 +58,8 @@ class RevokedTokenAugmentorTest {
     Mockito.when(identity.getPrincipal()).thenReturn(jwt);
     Mockito.when(jwt.getTokenID()).thenReturn("jti");
     Mockito.when(revokedTokenRepository.isRevoked("jti")).thenReturn(revoked);
+    // пользователь без роли и токен без групп совпадают; отозванный токен до этой проверки не доходит
+    Mockito.lenient().when(userRepository.findAccount(Mockito.any())).thenReturn(Optional.of(new UserAccount(null)));
     Mockito.when(requestContext.activate()).thenReturn(activated);
     Mockito.when(context.runBlocking(Mockito.any()))
       .thenAnswer(call -> Uni.createFrom().item((Supplier<SecurityIdentity>) call.getArgument(0)));
@@ -63,5 +73,32 @@ class RevokedTokenAugmentorTest {
       Assertions.assertSame(identity, result.await().indefinitely());
     }
     Mockito.verify(requestContext, Mockito.times(activated ? 1 : 0)).deactivate();
+  }
+
+  // роль в токене устарела или пользователя уже нет: нужен новый вход
+  @ParameterizedTest
+  @CsvSource(
+    value = {"SOFTWARE_DEVELOPER,PRODUCT_OWNER", "SOFTWARE_DEVELOPER,", ",PRODUCT_OWNER", "deleted,PRODUCT_OWNER"},
+    nullValues = ""
+  )
+  @SuppressWarnings("unchecked")
+  void shouldRejectTokenThatNoLongerMatchesUser(String currentRole, String tokenRole) {
+    var role = currentRole == null || "deleted".equals(currentRole) ? null : UserRole.valueOf(currentRole);
+    Mockito.when(identity.getPrincipal()).thenReturn(jwt);
+    Mockito.when(jwt.getTokenID()).thenReturn("jti");
+    Mockito.when(jwt.getName()).thenReturn("dev");
+    // для удалённого пользователя до сравнения ролей дело не доходит
+    Mockito.lenient().when(jwt.getGroups()).thenReturn(tokenRole == null ? Set.of() : Set.of(tokenRole));
+    Mockito.when(revokedTokenRepository.isRevoked("jti")).thenReturn(false);
+    Mockito.when(userRepository.findAccount("dev"))
+      .thenReturn("deleted".equals(currentRole) ? Optional.empty() : Optional.of(new UserAccount(role)));
+    Mockito.when(requestContext.activate()).thenReturn(true);
+    Mockito.when(context.runBlocking(Mockito.any()))
+      .thenAnswer(call -> Uni.createFrom().item((Supplier<SecurityIdentity>) call.getArgument(0)));
+
+    var result = augmentor.augment(identity, context);
+
+    Assertions.assertThrows(AuthenticationFailedException.class, () -> result.await().indefinitely());
+    Mockito.verify(requestContext).deactivate();
   }
 }

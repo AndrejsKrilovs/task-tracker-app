@@ -19,6 +19,8 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
@@ -36,6 +38,7 @@ class UserUpdateTest {
     clean();
     insertUser("owner", "'PRODUCT_OWNER'");
     insertUser("dev", "'SOFTWARE_DEVELOPER'");
+    insertUser("analyst", "'BUSINESS_ANALYST'");
   }
 
   @AfterEach
@@ -54,6 +57,50 @@ class UserUpdateTest {
       .get()
       .then()
       .body("find { it.username == 'dev' }.email", Matchers.equalTo("dev@test.email"));
+  }
+
+  @Test
+  void shouldClearFieldAndRoleWithBlankValue() {
+    var token = loginAs("owner");
+    patch(token, "dev", Map.of("email", "dev@test.email")).statusCode(204);
+
+    patch(token, "dev", Map.of("email", "", "role", "")).statusCode(204);
+    RestAssured.given()
+      .cookie("auth_token", token)
+      .get()
+      .then()
+      .body("find { it.username == 'dev' }.email", Matchers.nullValue())
+      .body("find { it.username == 'dev' }.role", Matchers.nullValue());
+  }
+
+  @Test
+  void shouldRejectTokenAfterRoleChange() {
+    var devToken = loginAs("dev");
+    patch(loginAs("owner"), "dev", Map.of("role", "QA_SPECIALIST")).statusCode(204);
+
+    RestAssured.given().cookie("auth_token", devToken).get("/me").then().statusCode(401);
+  }
+
+  @Test
+  void shouldForbidManagerToGrantProductOwner() {
+    patch(loginAs("analyst"), "dev", Map.of("role", "PRODUCT_OWNER")).statusCode(403);
+  }
+
+  @Test
+  void shouldKeepTheLastProductOwner() {
+    patch(loginAs("owner"), "owner", Map.of("role", "")).statusCode(403);
+  }
+
+  // разметка в имени и фамилии отклоняется: имя выводится на странице
+  @ParameterizedTest
+  @ValueSource(strings = {"name", "surname"})
+  void shouldReturnBadRequestForMarkupInName(String field) {
+    patch(loginAs("owner"), "dev", Map.of(field, "<script>alert(1)</script>")).statusCode(400);
+  }
+
+  @Test
+  void shouldAcceptUnicodeNames() {
+    patch(loginAs("owner"), "dev", Map.of("name", "Žanis", "surname", "O'Brien-Šmits")).statusCode(204);
   }
 
   @Test

@@ -1,5 +1,7 @@
 package krilovs.andrejs.app.service.user;
 
+import java.sql.SQLException;
+
 import jakarta.persistence.PersistenceException;
 
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
@@ -8,6 +10,7 @@ import krilovs.andrejs.app.mapper.exception.UserAlreadyExistsException;
 import krilovs.andrejs.app.mapper.user.UserMapper;
 import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.PasswordService;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,7 +59,16 @@ class RegistrationCommandTest {
 
   @Test
   void shouldThrowUserAlreadyExistsWhenPersistFails() {
-    Mockito.doThrow(new PersistenceException("duplicate key")).when(userRepository).persistUser(userEntity);
+    Mockito
+      .doThrow(new ConstraintViolationException("duplicate key", new SQLException("duplicate key"), "duplicate key"))
+      .when(userRepository)
+      .persistUser(userEntity);
     Assertions.assertThrows(UserAlreadyExistsException.class, () -> registrationCommand.execute(request));
+  }
+
+  @Test
+  void shouldRethrowOtherPersistenceFailures() {
+    Mockito.doThrow(new PersistenceException("connection lost")).when(userRepository).persistUser(userEntity);
+    Assertions.assertThrows(PersistenceException.class, () -> registrationCommand.execute(request));
   }
 }

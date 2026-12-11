@@ -1,5 +1,6 @@
 package krilovs.andrejs.app.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -21,6 +22,10 @@ public record TaskPageRequest(
     @Min(
       value = 1,
       message = "Limit must be at least 1"
+    )
+    @Max(
+      value = 100,
+      message = "Limit must be at most 100"
     )
     Integer limit) {
 }

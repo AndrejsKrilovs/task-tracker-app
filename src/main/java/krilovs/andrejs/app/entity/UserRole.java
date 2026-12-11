@@ -14,4 +14,8 @@ public enum UserRole {
   public boolean canCreateTasks() {
     return this == PRODUCT_OWNER || this == BUSINESS_ANALYST || this == SCRUM_MASTER;
   }
+
+  public boolean canDeleteUsers() {
+    return this == PRODUCT_OWNER;
+  }
 }

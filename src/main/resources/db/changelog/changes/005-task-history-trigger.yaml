@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 006-create-task-history-trigger
+      id: 005-create-task-history-trigger
       author: Andrejs Krilovs
       changes:
         - sql:

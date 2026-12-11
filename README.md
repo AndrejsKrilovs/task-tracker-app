@@ -41,8 +41,9 @@ Configured in `src/main/resources/application.properties`.
 | stage   | `java -Dquarkus.profile=stage -jar ...`   | `stage`   | on      | off              |
 | prod    | `java -jar ...` (default for built app)   | `prod`    | off     | off              |
 
-Environment variables: `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `DB_SCHEMA`, `CORS_ORIGINS`
-(required for `prod`, optional for `dev`/`stage`).
+Environment variables: `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `DB_SCHEMA`, `CORS_ORIGINS`, `BEHIND_PROXY`
+(all but `BEHIND_PROXY` are required for `prod`, optional for `dev`/`stage`). Set `BEHIND_PROXY=true` only behind a reverse
+proxy that sets `X-Forwarded-For`: login attempts are limited per client address.
 
 ### 🔑 JWT keys (not in git)
 
@@ -76,6 +77,10 @@ The test key pair in `src/test/resources` is test-only and is the only key pair 
 
 Migrations use the changelog parameter `${schema}` (`DB_SCHEMA`; defaults: `dev`, `stage`, `prod` per profile), so each
 environment gets only its own schema. Liquibase bookkeeping tables live in `public`.
+
+Changelogs live in `db/changelog/changes`, one file per table with separate change sets for the table, its foreign keys
+and its indexes. The files were reorganised, so a database created before that must be recreated:
+`docker compose --env-file .env -f docker/docker-compose.yaml down -v`.
 
 ### 🩺 Health and metrics
 
