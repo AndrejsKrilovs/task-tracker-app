@@ -9,6 +9,7 @@ import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
 import krilovs.andrejs.app.mapper.exception.UserAlreadyExistsException;
 import krilovs.andrejs.app.mapper.user.UserMapper;
+import krilovs.andrejs.app.repository.PersistenceErrors;
 import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.PasswordService;
 import krilovs.andrejs.app.service.ServiceCommand;
@@ -39,6 +40,9 @@ public class RegistrationCommand implements ServiceCommand<UserRegistrationReque
       log.info("Persisted new user into database");
     }
     catch (PersistenceException e) {
+      if (!PersistenceErrors.isConstraintViolation(e)) {
+        throw e;
+      }
       log.warn("User not created. Username already exists");
       throw new UserAlreadyExistsException("User with username '%s' already exists".formatted(input.username()));
     }

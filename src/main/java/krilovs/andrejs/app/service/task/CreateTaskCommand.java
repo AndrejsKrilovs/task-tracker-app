@@ -11,6 +11,7 @@ import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
 import krilovs.andrejs.app.mapper.task.TaskMapper;
+import krilovs.andrejs.app.repository.PersistenceErrors;
 import krilovs.andrejs.app.repository.TaskRepository;
 import krilovs.andrejs.app.service.ServiceCommand;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,9 @@ public class CreateTaskCommand implements ServiceCommand<CreateTaskCommand.Input
       taskRepository.persist(task, input.actor(), assignedTo);
     }
     catch (PersistenceException e) {
+      if (!PersistenceErrors.isConstraintViolation(e)) {
+        throw e;
+      }
       log.warn("Task not created. Creator or assignee does not exist");
       throw new UserNotFoundException("Task creator or assignee not found");
     }

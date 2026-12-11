@@ -27,13 +27,13 @@ public record UserRegistrationRequest(
     @NotNull(message = "Password is required")
     @NotBlank(message = "Password is required")
     @Size(
-      min = 4,
-      max = 10,
-      message = "Password must be between 4 and 10 characters"
+      min = 8,
+      max = 72,
+      message = "Password must be between 8 and 72 characters"
     )
     @Schema(
-      minLength = 4,
-      maxLength = 10,
+      minLength = 8,
+      maxLength = 72,
       required = true,
       writeOnly = true,
       title = "Password",

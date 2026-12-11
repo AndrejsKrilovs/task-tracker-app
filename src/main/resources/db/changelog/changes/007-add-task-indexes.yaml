@@ -1,0 +1,55 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-add-task-indexes
+      author: Andrejs Krilovs
+      changes:
+        # список задач: where tt_status = ? order by tt_created_at desc, tt_id desc
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_status_created_at
+            columns:
+              - column:
+                  name: tt_status
+              - column:
+                  name: tt_created_at
+                  descending: true
+              - column:
+                  name: tt_id
+                  descending: true
+        # внешние ключи: PostgreSQL не индексирует их сам, а удаление пользователя проверяет каждую ссылку
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_created_by
+            columns:
+              - column:
+                  name: tt_created_by
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_assigned_to
+            columns:
+              - column:
+                  name: tt_assigned_to
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_updated_by
+            columns:
+              - column:
+                  name: tt_updated_by
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_history_table
+            indexName: idx_history_task_id
+            columns:
+              - column:
+                  name: tht_task_id
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_history_table
+            indexName: idx_history_changed_by
+            columns:
+              - column:
+                  name: tht_changed_by

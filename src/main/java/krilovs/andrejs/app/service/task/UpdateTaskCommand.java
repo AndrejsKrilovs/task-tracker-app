@@ -10,6 +10,7 @@ import krilovs.andrejs.app.entity.UserRole;
 import krilovs.andrejs.app.mapper.exception.TaskConflictException;
 import krilovs.andrejs.app.mapper.exception.UserForbiddenException;
 import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
+import krilovs.andrejs.app.repository.PersistenceErrors;
 import krilovs.andrejs.app.repository.TaskChanges;
 import krilovs.andrejs.app.repository.TaskRepository;
 import krilovs.andrejs.app.repository.TaskVersion;
@@ -53,6 +54,9 @@ public class UpdateTaskCommand implements ServiceCommand<UpdateTaskCommand.Input
       updated = taskRepository.update(new TaskVersion(input.id(), from, request.version()), changes);
     }
     catch (PersistenceException e) {
+      if (!PersistenceErrors.isConstraintViolation(e)) {
+        throw e;
+      }
       log.warn("Task {} not updated. Assignee does not exist", input.request.title());
       throw new UserNotFoundException("Task assignee not found");
     }

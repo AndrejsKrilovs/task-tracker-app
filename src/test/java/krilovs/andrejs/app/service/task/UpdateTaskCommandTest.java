@@ -1,8 +1,7 @@
 package krilovs.andrejs.app.service.task;
 
+import java.sql.SQLException;
 import java.util.stream.Stream;
-
-import jakarta.persistence.PersistenceException;
 
 import krilovs.andrejs.app.dto.TaskUpdateRequest;
 import krilovs.andrejs.app.entity.TaskStatus;
@@ -13,6 +12,7 @@ import krilovs.andrejs.app.mapper.exception.UserNotFoundException;
 import krilovs.andrejs.app.repository.TaskChanges;
 import krilovs.andrejs.app.repository.TaskRepository;
 import krilovs.andrejs.app.repository.TaskVersion;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -97,7 +97,7 @@ class UpdateTaskCommandTest {
 
   @Test
   void shouldThrowNotFoundWhenAssigneeDoesNotExist() {
-    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any())).thenThrow(new PersistenceException("fk"));
+    Mockito.when(taskRepository.update(Mockito.any(), Mockito.any())).thenThrow(new ConstraintViolationException("fk", new SQLException("fk"), "fk"));
     Assertions.assertThrows(UserNotFoundException.class, () -> command.execute(ownerInput()));
   }
 

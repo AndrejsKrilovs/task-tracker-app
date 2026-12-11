@@ -36,6 +36,7 @@ class UserUpdateTest {
     clean();
     insertUser("owner", "'PRODUCT_OWNER'");
     insertUser("dev", "'SOFTWARE_DEVELOPER'");
+    insertUser("analyst", "'BUSINESS_ANALYST'");
   }
 
   @AfterEach
@@ -54,6 +55,38 @@ class UserUpdateTest {
       .get()
       .then()
       .body("find { it.username == 'dev' }.email", Matchers.equalTo("dev@test.email"));
+  }
+
+  @Test
+  void shouldClearFieldAndRoleWithBlankValue() {
+    var token = loginAs("owner");
+    patch(token, "dev", Map.of("email", "dev@test.email")).statusCode(204);
+
+    patch(token, "dev", Map.of("email", "", "role", "")).statusCode(204);
+    RestAssured.given()
+      .cookie("auth_token", token)
+      .get()
+      .then()
+      .body("find { it.username == 'dev' }.email", Matchers.nullValue())
+      .body("find { it.username == 'dev' }.role", Matchers.nullValue());
+  }
+
+  @Test
+  void shouldRejectTokenAfterRoleChange() {
+    var devToken = loginAs("dev");
+    patch(loginAs("owner"), "dev", Map.of("role", "QA_SPECIALIST")).statusCode(204);
+
+    RestAssured.given().cookie("auth_token", devToken).get("/me").then().statusCode(401);
+  }
+
+  @Test
+  void shouldForbidManagerToGrantProductOwner() {
+    patch(loginAs("analyst"), "dev", Map.of("role", "PRODUCT_OWNER")).statusCode(403);
+  }
+
+  @Test
+  void shouldKeepTheLastProductOwner() {
+    patch(loginAs("owner"), "owner", Map.of("role", "")).statusCode(403);
   }
 
   @Test
