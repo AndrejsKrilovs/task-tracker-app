@@ -13,8 +13,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
 
 class TokenServiceTest {
@@ -71,20 +70,25 @@ class TokenServiceTest {
     Assertions.assertTrue(response.canCreateTask());
   }
 
-  @NullSource
   @ParameterizedTest
-  @EnumSource(
-      value = UserRole.class,
-      names = {"SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
-  void shouldNotAllowManagingUsersWithoutManagerRole(UserRole role) {
+  @CsvSource(
+      nullValues = "null",
+      value = {
+        "null,false",
+        "PRODUCT_OWNER,true",
+        "BUSINESS_ANALYST,true",
+        "SCRUM_MASTER,true",
+        "SOFTWARE_DEVELOPER,false",
+        "QA_SPECIALIST,false"
+      })
+  void shouldDefineAccessByRole(UserRole role, boolean isManager) {
     var jwt = Mockito.mock(JsonWebToken.class);
     Mockito.when(jwt.getGroups()).thenReturn(role == null ? Set.of() : Set.of(role.name()));
 
     var response = tokenService.fromToken(jwt);
     Assertions.assertEquals(role, response.role());
-    Assertions.assertFalse(response.canManageUsers());
-    Assertions.assertFalse(response.canCreateTask());
-    // пока роль не назначена, статусов нет
+    Assertions.assertEquals(isManager, response.canManageUsers());
+    Assertions.assertEquals(isManager, response.canCreateTask());
     Assertions.assertEquals(role == null, response.availableStatuses().isEmpty());
   }
 

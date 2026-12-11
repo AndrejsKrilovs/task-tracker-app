@@ -14,6 +14,8 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
@@ -43,21 +45,6 @@ class CurrentUserTest {
   }
 
   @Test
-  void shouldRejectTokenAfterLogout() {
-    var token =
-        RestAssured.given()
-            .contentType(ContentType.JSON)
-            .body(new UserLoginRequest("username", "password"))
-            .post("/login")
-            .then()
-            .extract()
-            .cookie("auth_token");
-
-    RestAssured.given().cookie("auth_token", token).post("/logout").then().statusCode(204);
-    RestAssured.given().cookie("auth_token", token).get("/me").then().statusCode(401);
-  }
-
-  @Test
   void shouldReturnCurrentUserFromAuthCookie() {
     var token =
         RestAssured.given()
@@ -81,27 +68,42 @@ class CurrentUserTest {
         .body("createdAt", Matchers.notNullValue());
   }
 
-  @Test
-  void shouldReturnUnauthorizedForInvalidToken() {
-    RestAssured.given()
-        .cookie("auth_token", "not-a-jwt")
-        .when()
-        .get("/me")
-        .then()
-        .statusCode(401)
-        .body("status", Matchers.equalTo("Unauthorized"))
-        .body("path", Matchers.equalTo("/api/v1/task-tracker/users/me"))
-        .body("message", Matchers.equalTo("Invalid or expired token"));
+  @ParameterizedTest
+  @CsvSource(
+      value = {
+        "revoked,",
+        "invalid,Invalid or expired token",
+        "missing,Authentication is required"
+      },
+      nullValues = "")
+  void shouldReturnUnauthorized(String tokenKind, String message) {
+    var request = RestAssured.given();
+    switch (tokenKind) {
+      case "revoked" -> request.cookie("auth_token", revokedToken());
+      case "invalid" -> request.cookie("auth_token", "not-a-jwt");
+      default -> {}
+    }
+    var response =
+        request
+            .when()
+            .get("/me")
+            .then()
+            .statusCode(401)
+            .body("status", Matchers.equalTo("Unauthorized"))
+            .body("path", Matchers.equalTo("/api/v1/task-tracker/users/me"));
+    if (message != null) response.body("message", Matchers.equalTo(message));
   }
 
-  @Test
-  void shouldReturnUnauthorizedWithoutCookie() {
-    RestAssured.given()
-        .when()
-        .get("/me")
-        .then()
-        .statusCode(401)
-        .body("status", Matchers.equalTo("Unauthorized"))
-        .body("message", Matchers.equalTo("Authentication is required"));
+  private String revokedToken() {
+    var token =
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(new UserLoginRequest("username", "password"))
+            .post("/login")
+            .then()
+            .extract()
+            .cookie("auth_token");
+    RestAssured.given().cookie("auth_token", token).post("/logout").then().statusCode(204);
+    return token;
   }
 }

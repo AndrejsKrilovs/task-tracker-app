@@ -4,6 +4,7 @@ import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
@@ -64,7 +65,7 @@ class TaskListTest {
     list("dev").statusCode(403);
   }
 
-  private io.restassured.response.ValidatableResponse list(String username) {
+  private ValidatableResponse list(String username) {
     return RestAssured.given()
         .cookie("auth_token", loginAs(username))
         .queryParam("status", "IN_TESTING")

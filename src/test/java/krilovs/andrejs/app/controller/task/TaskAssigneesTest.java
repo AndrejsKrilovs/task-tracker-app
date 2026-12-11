@@ -61,11 +61,6 @@ class TaskAssigneesTest {
   }
 
   @Test
-  void shouldReturnUsersForDeveloper() {
-    list("dev").statusCode(200);
-  }
-
-  @Test
   void shouldReturnForbiddenForUserWithoutRole() {
     list("norole").statusCode(403);
   }

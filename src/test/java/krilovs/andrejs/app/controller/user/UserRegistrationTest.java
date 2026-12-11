@@ -8,12 +8,16 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import java.util.Map;
+import java.util.stream.Stream;
 import krilovs.andrejs.app.controller.UserFacade;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
@@ -53,18 +57,13 @@ class UserRegistrationTest {
         .body("createdAt", Matchers.notNullValue());
   }
 
-  @Test
-  void shouldNotRegisterNewUserAndReturnBadRequest() {
-    var request = new UserRegistrationRequest(null, null);
+  @ParameterizedTest
+  @MethodSource("invalidRequests")
+  void shouldReturnBadRequest(UserRegistrationRequest request, Map<String, String> errors) {
+    var specification = RestAssured.given().contentType(ContentType.JSON);
+    if (request != null) specification.body(request);
 
-    Map<String, String> errorMap =
-        Map.of(
-            "registerUser.request.username", "Username is required",
-            "registerUser.request.password", "Password is required");
-
-    RestAssured.given()
-        .contentType(ContentType.JSON)
-        .body(request)
+    specification
         .when()
         .post("/register")
         .then()
@@ -72,18 +71,7 @@ class UserRegistrationTest {
         .body("status", Matchers.equalTo("Bad Request"))
         .body("timestamp", Matchers.notNullValue())
         .body("path", Matchers.equalTo("/api/v1/task-tracker/users/register"))
-        .body("message", Matchers.is(errorMap));
-  }
-
-  @Test
-  void shouldReturnBadRequestWhenBodyIsMissing() {
-    RestAssured.given()
-        .contentType(ContentType.JSON)
-        .when()
-        .post("/register")
-        .then()
-        .statusCode(400)
-        .body("message", Matchers.is(Map.of("registerUser.request", "Request body is required")));
+        .body("message", Matchers.is(errors));
   }
 
   @Test
@@ -101,5 +89,15 @@ class UserRegistrationTest {
         .body("timestamp", Matchers.notNullValue())
         .body("path", Matchers.equalTo("/api/v1/task-tracker/users/register"))
         .body("message", Matchers.equalTo("User with username 'username' already exists"));
+  }
+
+  static Stream<Arguments> invalidRequests() {
+    return Stream.of(
+        Arguments.of(
+            new UserRegistrationRequest(null, null),
+            Map.of(
+                "registerUser.request.username", "Username is required",
+                "registerUser.request.password", "Password is required")),
+        Arguments.of(null, Map.of("registerUser.request", "Request body is required")));
   }
 }
