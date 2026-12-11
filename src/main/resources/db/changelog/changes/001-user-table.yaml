@@ -60,7 +60,7 @@ databaseChangeLog:
                     nullable: false
                     notNullConstraintName: nn_user_version
   - changeSet:
-      id: 005-create-user-role-index
+      id: 001-user-table-indexes
       author: Andrejs Krilovs
       changes:
         - createIndex:

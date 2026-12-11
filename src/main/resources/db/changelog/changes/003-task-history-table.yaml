@@ -68,6 +68,12 @@ databaseChangeLog:
                         'COMPLETED'
                       )
               - column:
+                  name: tht_assigned_to_from
+                  type: VARCHAR(30)
+              - column:
+                  name: tht_assigned_to_to
+                  type: VARCHAR(30)
+              - column:
                   name: tht_created_at
                   type: TIMESTAMP WITH TIME ZONE
                   constraints:
@@ -86,6 +92,10 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_history_version
+  - changeSet:
+      id: 003-task-history-table-constraints
+      author: Andrejs Krilovs
+      changes:
         - addForeignKeyConstraint:
             constraintName: fk_history_task
             baseTableSchemaName: "${schema}"
@@ -102,3 +112,21 @@ databaseChangeLog:
             referencedTableSchemaName: "${schema}"
             referencedTableName: user_table
             referencedColumnNames: ut_username
+  - changeSet:
+      id: 003-task-history-table-indexes
+      author: Andrejs Krilovs
+      changes:
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_history_table
+            indexName: idx_history_task_id
+            columns:
+              - column:
+                  name: tht_task_id
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_history_table
+            indexName: idx_history_changed_by
+            columns:
+              - column:
+                  name: tht_changed_by

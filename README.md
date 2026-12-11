@@ -77,6 +77,10 @@ The test key pair in `src/test/resources` is test-only and is the only key pair 
 Migrations use the changelog parameter `${schema}` (`DB_SCHEMA`; defaults: `dev`, `stage`, `prod` per profile), so each
 environment gets only its own schema. Liquibase bookkeeping tables live in `public`.
 
+Changelogs live in `db/changelog/changes`, one file per table with separate change sets for the table, its foreign keys
+and its indexes. The files were reorganised, so a database created before that must be recreated:
+`docker compose --env-file .env -f docker/docker-compose.yaml down -v`.
+
 ### 🩺 Health and metrics
 
 `/q/health` (liveness, readiness, datasource) and `/q/metrics` (Prometheus). In `prod` they are served on the

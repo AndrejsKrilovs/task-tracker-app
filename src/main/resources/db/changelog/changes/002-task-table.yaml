@@ -49,6 +49,9 @@ databaseChangeLog:
                   name: tt_assigned_to
                   type: VARCHAR(30)
               - column:
+                  name: tt_updated_by
+                  type: VARCHAR(30)
+              - column:
                   name: tt_created_at
                   type: TIMESTAMP WITH TIME ZONE
                   constraints:
@@ -67,6 +70,10 @@ databaseChangeLog:
                   constraints:
                     nullable: false
                     notNullConstraintName: nn_task_version
+  - changeSet:
+      id: 002-task-table-constraints
+      author: Andrejs Krilovs
+      changes:
         - addForeignKeyConstraint:
             constraintName: fk_task_created_by
             baseTableSchemaName: "${schema}"
@@ -83,3 +90,51 @@ databaseChangeLog:
             referencedTableSchemaName: "${schema}"
             referencedTableName: user_table
             referencedColumnNames: ut_username
+        - addForeignKeyConstraint:
+            constraintName: fk_task_updated_by
+            baseTableSchemaName: "${schema}"
+            baseTableName: task_table
+            baseColumnNames: tt_updated_by
+            referencedTableSchemaName: "${schema}"
+            referencedTableName: user_table
+            referencedColumnNames: ut_username
+  - changeSet:
+      id: 002-task-table-indexes
+      author: Andrejs Krilovs
+      changes:
+        # список задач: where tt_status = ? order by tt_created_at desc, tt_id desc
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_status_created_at
+            columns:
+              - column:
+                  name: tt_status
+              - column:
+                  name: tt_created_at
+                  descending: true
+              - column:
+                  name: tt_id
+                  descending: true
+        # внешние ключи: PostgreSQL не индексирует их сам, а удаление пользователя проверяет каждую ссылку
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_created_by
+            columns:
+              - column:
+                  name: tt_created_by
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_assigned_to
+            columns:
+              - column:
+                  name: tt_assigned_to
+        - createIndex:
+            schemaName: "${schema}"
+            tableName: task_table
+            indexName: idx_task_updated_by
+            columns:
+              - column:
+                  name: tt_updated_by
