@@ -1,50 +1,29 @@
 package krilovs.andrejs.app.service.user;
 
 import krilovs.andrejs.app.dto.UserResponse;
-import krilovs.andrejs.app.entity.User;
-import krilovs.andrejs.app.entity.UserRole;
-import krilovs.andrejs.app.mapper.user.UserMapper;
-import krilovs.andrejs.app.repository.UserRepository;
+import krilovs.andrejs.app.service.TokenService;
+import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CurrentUserCommandTest {
-  @InjectMocks
-  CurrentUserCommand command;
+  @InjectMocks CurrentUserCommand currentUserCommand;
 
-  @Mock
-  UserRepository userRepository;
+  @Mock TokenService tokenService;
 
-  @Mock
-  UserMapper userMapper;
+  @Mock JsonWebToken jwt;
 
   @Test
-  void shouldReturnCurrentUser() {
-    var user = new User();
-    user.setUsername("bob");
-    var dto = new UserResponse("bob", null, UserRole.UNKNOWN, null, null, List.of(), null, null);
-    when(userRepository.findUserByUsername("bob")).thenReturn(Optional.of(user));
-    when(userMapper.toDto(user)).thenReturn(dto);
-
-    assertEquals(dto, command.execute("bob"));
-  }
-
-  @Test
-  void shouldRejectTokenOfDeletedUser() {
-    when(userRepository.findUserByUsername("ghost")).thenReturn(Optional.empty());
-
-    var ex = assertThrows(UserUnauthorizedException.class, () -> command.execute("ghost"));
-    assertEquals("User 'ghost' no longer exists", ex.getMessage());
+  void shouldReturnUserBuiltFromToken() {
+    var response =
+        new UserResponse("username", null, null, null, null, null, null, null, false, false);
+    Mockito.when(tokenService.fromToken(jwt)).thenReturn(response);
+    Assertions.assertSame(response, currentUserCommand.execute(jwt));
   }
 }

@@ -1,6 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "vue", "unicorn", "oxc"],
+  "plugins": ["typescript", "vue", "import", "unicorn", "oxc"],
   "categories": { "correctness": "error" },
-  "ignorePatterns": ["dist", "node_modules"]
+  "ignorePatterns": ["dist/**", "node_modules/**"],
+  "rules": {
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "import/no-default-export": "error"
+  },
+  "overrides": [{ "files": ["vite.config.ts"], "rules": { "import/no-default-export": "off" } }]
 }

@@ -3,24 +3,17 @@ package krilovs.andrejs.app.service.user;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import krilovs.andrejs.app.dto.UserResponse;
-import krilovs.andrejs.app.mapper.user.UserMapper;
-import krilovs.andrejs.app.repository.UserRepository;
 import krilovs.andrejs.app.service.ServiceCommand;
+import krilovs.andrejs.app.service.TokenService;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
+/** Текущий пользователь из claims токена, без запроса в БД: роль актуальна на момент входа. */
 @RequestScoped
-public class CurrentUserCommand implements ServiceCommand<String, UserResponse> {
-  @Inject
-  UserRepository userRepository;
-
-  @Inject
-  UserMapper userMapper;
+public class CurrentUserCommand implements ServiceCommand<JsonWebToken, UserResponse> {
+  @Inject TokenService tokenService;
 
   @Override
-  public UserResponse execute(String username) {
-    return userRepository
-      .findUserByUsername(username)
-      .map(userMapper::toDto)
-      // Valid token for a user that no longer exists: treat as an invalid session
-      .orElseThrow(() -> new UserUnauthorizedException("User '%s' no longer exists".formatted(username)));
+  public UserResponse execute(JsonWebToken jwt) {
+    return tokenService.fromToken(jwt);
   }
 }

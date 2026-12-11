@@ -1,12 +1,11 @@
 package krilovs.andrejs.app.controller;
 
-import tools.jackson.databind.annotation.JsonDeserialize;
 import io.quarkus.security.Authenticated;
-import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -16,26 +15,27 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import krilovs.andrejs.app.dto.AvailableUserResponse;
-import krilovs.andrejs.app.dto.CreateUpdateTaskRequest;
-import krilovs.andrejs.app.dto.ExceptionResponse;
-import krilovs.andrejs.app.dto.FindTaskByStatusRequest;
+import jakarta.ws.rs.core.SecurityContext;
+import java.util.List;
+import krilovs.andrejs.app.dto.AssigneeResponse;
+import krilovs.andrejs.app.dto.TaskCreateRequest;
 import krilovs.andrejs.app.dto.TaskListResponse;
 import krilovs.andrejs.app.dto.TaskResponse;
-import krilovs.andrejs.app.dto.TaskStatusResponse;
+import krilovs.andrejs.app.dto.TaskUpdateRequest;
 import krilovs.andrejs.app.entity.TaskStatus;
-import krilovs.andrejs.app.mapper.task.TaskStatusDeserializer;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
-import krilovs.andrejs.app.service.task.CreateCommand;
-import krilovs.andrejs.app.service.task.FindCommand;
-import krilovs.andrejs.app.service.task.ShowTaskStatusesToChangeCommand;
-import krilovs.andrejs.app.service.task.ShowUserAvailableTaskStatusesCommand;
-import krilovs.andrejs.app.service.task.UpdateCommand;
-import krilovs.andrejs.app.service.user.ShowAvailableUsersForTaskCommand;
+import krilovs.andrejs.app.service.TokenService;
+import krilovs.andrejs.app.service.task.CreateTaskCommand;
+import krilovs.andrejs.app.service.task.FindTasksCommand;
+import krilovs.andrejs.app.service.task.ListAssigneesCommand;
+import krilovs.andrejs.app.service.task.UpdateTaskCommand;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
@@ -43,131 +43,141 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Slf4j
+@ApplicationScoped
 @Path("/api/v1/task-tracker/tasks")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "Task API", description = "Task operation endpoint")
 public class TaskFacade {
-
-  @Inject
-  ServiceCommandExecutor executor;
+  @Inject ServiceCommandExecutor executor;
 
   @POST
-  @Path("/create")
-  @RolesAllowed({"BUSINESS_ANALYST", "PRODUCT_OWNER", "SCRUM_MASTER"})
-  @Operation(summary = "Create new task", description = "Creates new task with provided credentials")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "201", description = "Task successfully created",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect task credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to create task")
-  })
-  public Response createTask(@Valid CreateUpdateTaskRequest request) {
-    log.info("Requested to create new task");
-    TaskResponse result = executor.run(CreateCommand.class, request);
-    log.info("Successfully created task '{}' with status '{}'", result.id(), Response.Status.CREATED);
+  @Authenticated
+  @Operation(
+      summary = "Create task",
+      description =
+          "Product owner, business analyst and scrum master create tasks in READY_FOR_DEVELOPMENT")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "201",
+            description = "Task created",
+            content = @Content(schema = @Schema(implementation = TaskResponse.class))),
+        @APIResponse(
+            responseCode = "400",
+            description = "Body is missing, title is blank or too long, description is too long"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(
+            responseCode = "403",
+            description = "Only product owner, business analyst and scrum master create tasks"),
+        @APIResponse(responseCode = "404", description = "Assignee or author does not exist")
+      })
+  public Response createTask(
+      @Context SecurityContext securityContext,
+      @Valid @NotNull(message = "Request body is required") TaskCreateRequest request) {
+    log.info("Requested to create task");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    var result =
+        executor.run(
+            CreateTaskCommand.class,
+            new CreateTaskCommand.Input(jwt.getName(), TokenService.roleOf(jwt), request));
     return Response.status(Response.Status.CREATED).entity(result).build();
   }
 
   @GET
-  @Path("/statuses")
-  @RolesAllowed({"BUSINESS_ANALYST", "PRODUCT_OWNER", "SCRUM_MASTER", "SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
-  @Operation(summary = "Show available user task statuses", description = "Shows available task statuses, based on user role")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Task statuses whose are available for current user",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskStatusResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to show task statuses")
-  })
-  public Response showUserAvailableTaskStatuses() {
-    log.info("Requested to show task statuses based on user role");
-    TaskStatusResponse response = executor.run(ShowUserAvailableTaskStatusesCommand.class, null);
-    log.info("Successfully showed available task statuses with response status '{}'", Response.Status.OK);
-    return Response.ok(response).build();
-  }
-
-  @GET
-  @Path("/{status}")
-  @RolesAllowed({"BUSINESS_ANALYST", "PRODUCT_OWNER", "SCRUM_MASTER", "SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
+  @Authenticated
+  @Path("/assignees")
   @Operation(
-    summary = "Show available tasks for selected status",
-    description = "Show available tasks for selected status"
-  )
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Available tasks by selected status",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskListResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to show tasks")
-  })
-  public Response getUserTasksByStatus(@PathParam("status") TaskStatus status,
-                                       @QueryParam("offset") @DefaultValue("0")
-                                       @Min(value = 0, message = "Offset must be 0 or greater") int offset,
-                                       @QueryParam("limit") @DefaultValue("6")
-                                       @Min(value = 1, message = "Limit must be between 1 and 100")
-                                       @Max(value = 100, message = "Limit must be between 1 and 100") int limit) {
-    FindTaskByStatusRequest request = new FindTaskByStatusRequest(status, offset, limit);
-    log.info("Requested to show tasks for status '{}'", status);
-    TaskListResponse response = executor.run(FindCommand.class, request);
-    log.info(
-      "Successfully showed {} tasks from {} with response status '{}'",
-      response.tasks().size(), response.tasksCount(), Response.Status.OK
-    );
-    return Response.ok(response).build();
-  }
-
-  @GET
-  @Path("/statusesToChange/{previousTaskStatus}")
-  @RolesAllowed({"BUSINESS_ANALYST", "PRODUCT_OWNER", "SCRUM_MASTER", "SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
-  @Operation(summary = "Show available statuses to change", description = "Show available statuses to change")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Statuses whose are available for current task",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskStatusResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to show task statuses")
-  })
-  public Response showTaskChangeStatuses(@PathParam("previousTaskStatus")
-                                         @JsonDeserialize(using = TaskStatusDeserializer.class)
-                                         TaskStatus previousTaskStatus) {
-    log.info("Requested to show available statuses for change from '{}'", previousTaskStatus);
-    TaskStatusResponse response = executor.run(ShowTaskStatusesToChangeCommand.class, previousTaskStatus);
-    log.info("Successfully shown available statuses for change. Operation status '{}'", Response.Status.OK);
-    return Response.ok(response).build();
-  }
-
-  @PUT
-  @Path("/update")
-  @RolesAllowed({"BUSINESS_ANALYST", "PRODUCT_OWNER", "SCRUM_MASTER", "SOFTWARE_DEVELOPER", "QA_SPECIALIST"})
-  @Operation(summary = "Update existing task", description = "Updates existing task with provided credentials")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "202", description = "Task successfully updated",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = TaskResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect task credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user"),
-    @APIResponse(responseCode = "404", description = "Task not found"),
-    @APIResponse(responseCode = "409", description = "Task was modified by someone else (outdated version)")
-  })
-  public Response updateTask(@Valid CreateUpdateTaskRequest request) {
-    log.info("Requested to update task '{}'", request.id());
-    TaskResponse result = executor.run(UpdateCommand.class, request);
-    log.info("Successfully updated task '{}' with status '{}'", result.id(), Response.Status.ACCEPTED);
-    return Response.status(Response.Status.ACCEPTED).entity(result).build();
+      summary = "Assignees for a task status",
+      description = "Users whose roles work with tasks in the status; for users that have a role")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "200",
+            description = "Possible assignees, empty when no user has a suitable role",
+            content =
+                @Content(
+                    schema =
+                        @Schema(type = SchemaType.ARRAY, implementation = AssigneeResponse.class))),
+        @APIResponse(responseCode = "400", description = "Status is missing"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(responseCode = "403", description = "The user has no role")
+      })
+  public List<AssigneeResponse> listAssignees(
+      @Context SecurityContext securityContext,
+      @QueryParam("status") @NotNull(message = "Status should be defined") TaskStatus status) {
+    log.info("Requested to get users whom to assign task");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    return executor.run(
+        ListAssigneesCommand.class,
+        new ListAssigneesCommand.Input(TokenService.roleOf(jwt), status));
   }
 
   @GET
   @Authenticated
-  @Path("/availableUsersToTask")
-  @Operation(summary = "Show available users to assign", description = "Show available users to assign current task")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Available users who can take current task",
-                 content = @Content(mediaType = "application/json", schema = @Schema(implementation = AvailableUserResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user or user role not allow to show available users")
-  })
-  public Response showAvailableUsersForCurrentTask(@QueryParam("taskStatus")
-                                                   @DefaultValue("UNKNOWN")
-                                                   @JsonDeserialize(using = TaskStatusDeserializer.class)
-                                                   TaskStatus taskStatus) {
-    log.info("Requested to show available users who can take current task with status '{}'", taskStatus);
-    AvailableUserResponse response = executor.run(ShowAvailableUsersForTaskCommand.class, taskStatus);
-    log.info("Successfully shown available users for task with status {}. Operation status '{}'", taskStatus, Response.Status.OK);
-    return Response.ok(response).build();
+  @Operation(
+      summary = "Tasks by status",
+      description =
+          "Page of tasks in the status, newest first. Available for the statuses of the user role")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "200",
+            description = "Tasks of the page and the total count in the status",
+            content = @Content(schema = @Schema(implementation = TaskListResponse.class))),
+        @APIResponse(responseCode = "400", description = "Status is missing or paging is invalid"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(responseCode = "403", description = "The status is not available for the role")
+      })
+  public TaskListResponse listTasks(
+      @Context SecurityContext securityContext,
+      @QueryParam("status") @NotNull(message = "Status should be defined") TaskStatus status,
+      @QueryParam("offset")
+          @DefaultValue("0")
+          @Min(value = 0, message = "Offset cannot be negative")
+          int offset,
+      @QueryParam("limit") @DefaultValue("5") @Min(value = 1, message = "Limit must be at least 1")
+          int limit) {
+    log.info("Requested to get tasks in status {}", status);
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    return executor.run(
+        FindTasksCommand.class,
+        new FindTasksCommand.Input(TokenService.roleOf(jwt), status, offset, limit));
+  }
+
+  @PUT
+  @Authenticated
+  @Path("/{id}")
+  @Operation(
+      summary = "Update task",
+      description =
+          "Moves the task along the workflow and changes description and assignee for roles with"
+              + " access to the task; title only for roles that create tasks. Empty fields are"
+              + " kept")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "Task updated"),
+        @APIResponse(responseCode = "400", description = "Body is invalid or statuses are missing"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired"),
+        @APIResponse(
+            responseCode = "403",
+            description =
+                "The role has no access to the task status, the status is final or the transition"
+                    + " is not allowed"),
+        @APIResponse(
+            responseCode = "404",
+            description =
+                "Task is not in the current status or does not exist, or assignee not found")
+      })
+  public Response updateTask(
+      @Context SecurityContext securityContext,
+      @PathParam("id") Long id,
+      @Valid @NotNull(message = "Request body is required") TaskUpdateRequest request) {
+    log.info("Requested to update task {}", id);
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    executor.run(
+        UpdateTaskCommand.class,
+        new UpdateTaskCommand.Input(jwt.getName(), TokenService.roleOf(jwt), id, request));
+    return Response.noContent().build();
   }
 }

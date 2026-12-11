@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-add-task-audit-columns
+      author: Andrejs Krilovs
+      changes:
+        - addColumn:
+            schemaName: "${schema}"
+            tableName: task_table
+            columns:
+              - column:
+                  name: tt_updated_by
+                  type: VARCHAR(30)
+        - addForeignKeyConstraint:
+            constraintName: fk_task_updated_by
+            baseTableSchemaName: "${schema}"
+            baseTableName: task_table
+            baseColumnNames: tt_updated_by
+            referencedTableSchemaName: "${schema}"
+            referencedTableName: user_table
+            referencedColumnNames: ut_username
+        - addColumn:
+            schemaName: "${schema}"
+            tableName: task_history_table
+            columns:
+              - column:
+                  name: tht_assigned_to_from
+                  type: VARCHAR(30)
+              - column:
+                  name: tht_assigned_to_to
+                  type: VARCHAR(30)

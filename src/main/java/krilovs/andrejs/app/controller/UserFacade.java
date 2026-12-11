@@ -2,40 +2,41 @@ package krilovs.andrejs.app.controller;
 
 import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.PermitAll;
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
-import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
-import krilovs.andrejs.app.config.ConfigConstants;
-import krilovs.andrejs.app.dto.AvailableUserResponse;
+import java.util.List;
 import krilovs.andrejs.app.dto.ExceptionResponse;
 import krilovs.andrejs.app.dto.UserLoginRequest;
-import krilovs.andrejs.app.dto.UserProfileRequest;
 import krilovs.andrejs.app.dto.UserRegistrationRequest;
 import krilovs.andrejs.app.dto.UserResponse;
-import krilovs.andrejs.app.dto.UserRoleRequest;
-import krilovs.andrejs.app.service.JwtService;
+import krilovs.andrejs.app.dto.UserUpdateRequest;
 import krilovs.andrejs.app.service.ServiceCommandExecutor;
-import krilovs.andrejs.app.service.user.AssignRoleCommand;
+import krilovs.andrejs.app.service.TokenService;
 import krilovs.andrejs.app.service.user.CurrentUserCommand;
+import krilovs.andrejs.app.service.user.DeleteUserCommand;
 import krilovs.andrejs.app.service.user.ListUsersCommand;
 import krilovs.andrejs.app.service.user.LoginCommand;
 import krilovs.andrejs.app.service.user.LogoutCommand;
 import krilovs.andrejs.app.service.user.RegistrationCommand;
-import krilovs.andrejs.app.service.user.UpdateProfileCommand;
+import krilovs.andrejs.app.service.user.UpdateUserCommand;
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -50,168 +51,198 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "User API", description = "User operation endpoint")
 public class UserFacade {
+  @Inject ServiceCommandExecutor executor;
 
-  @Inject
-  ServiceCommandExecutor executor;
+  @ConfigProperty(name = "app.auth.cookie-secure")
+  Boolean cookieSecure;
 
-  @Inject
-  JwtService jwtService;
+  @ConfigProperty(name = "smallrye.jwt.new-token.lifespan")
+  Integer tokenLifespan;
 
   @POST
   @PermitAll
   @Path("/register")
-  @Operation(summary = "New user registration", description = "Creates new user with provided credentials")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "201", description = "User successfully registered",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect user credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "409", description = "User with provided login already exists",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class)))
-  })
-  public Response registerUser(@Valid UserRegistrationRequest request) {
-    log.info("Requested to create user");
-    UserResponse result = executor.run(RegistrationCommand.class, request);
-    log.info("Successfully registered user with status '{}'", Response.Status.CREATED);
+  @Operation(
+      summary = "New user registration",
+      description = "Creates new user with provided credentials")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "201",
+            description = "User successfully registered",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = UserResponse.class))),
+        @APIResponse(
+            responseCode = "400",
+            description = "Incorrect user credentials",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class))),
+        @APIResponse(
+            responseCode = "409",
+            description = "User with provided login already exists",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class)))
+      })
+  public Response registerUser(
+      @Valid @NotNull(message = "Request body is required") UserRegistrationRequest request) {
+    log.info("Requested to registrate user");
+    var result = executor.run(RegistrationCommand.class, request);
     return Response.status(Response.Status.CREATED).entity(result).build();
   }
 
   @POST
   @PermitAll
   @Path("/login")
-  @Operation(summary = "User authentication", description = "Authentication user with provided credentials")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "User logged in successfully",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect user credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "401", description = "Authorization failed, incorrect credentials",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class)))
-  })
-  public Response login(@Valid UserLoginRequest request) {
-    log.info("Requested for login");
-    UserResponse result = executor.run(LoginCommand.class, request);
-    String generatedToken = jwtService.generateToken(result);
-    log.info("Successfully logged in with status '{}'", Response.Status.OK);
-    return Response.status(Response.Status.OK).entity(result)
-      .header(
-        HttpHeaders.SET_COOKIE,
-        ConfigConstants.COOKIE_STRING_AFTER_LOGIN.formatted(ConfigConstants.AUTH_TOKEN, generatedToken)
-      )
-      .build();
+  @Operation(
+      summary = "User authentication",
+      description = "Authentication user with provided credentials")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "204",
+            description = "User successfully logged in, JWT is set in the auth_token cookie"),
+        @APIResponse(
+            responseCode = "400",
+            description = "Incorrect user credentials",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class))),
+        @APIResponse(
+            responseCode = "401",
+            description = "Incorrect username or password",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = ExceptionResponse.class)))
+      })
+  public Response authenticateUser(
+      @Valid @NotNull(message = "Request body is required") UserLoginRequest request) {
+    log.info("Requested to authenticate user");
+    var result = executor.run(LoginCommand.class, request);
+    var cookie = authCookie(result, tokenLifespan);
+    return Response.noContent().cookie(cookie).build();
   }
 
   @GET
+  @Path("/me")
+  @Authenticated
+  @Operation(
+      summary = "Current user",
+      description = "Returns the user the auth_token cookie belongs to")
+  @APIResponses(
+      value = {
+        @APIResponse(
+            responseCode = "200",
+            description = "Current user",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    schema = @Schema(implementation = UserResponse.class))),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+      })
+  public UserResponse currentUser(@Context SecurityContext securityContext) {
+    return executor.run(
+        CurrentUserCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
+  }
+
+  @POST
   @Authenticated
   @Path("/logout")
-  @Operation(summary = "User logout", description = "Logging out from system")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "User logged out from system"),
-    @APIResponse(responseCode = "401", description = "Unauthorized user")
-  })
-  public Response logout(@Context SecurityContext securityContext) {
-    String username = securityContext.getUserPrincipal().getName();
-    log.info("Requested for logout");
-
-    executor.run(LogoutCommand.class, username);
-    log.info("Successfully logged out with status '{}'", Response.Status.OK);
-    return Response.status(Response.Status.OK)
-      .header(
-        HttpHeaders.SET_COOKIE,
-        ConfigConstants.COOKIE_STRING_BEFORE_LOGOUT.formatted(ConfigConstants.AUTH_TOKEN)
-      )
-      .build();
-  }
-
-  @PUT
-  @Authenticated
-  @Path("/profile")
-  @Operation(summary = "Update user profile", description = "Updating user profile")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "202", description = "User profile successfully updated",
-                 content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect user credentials",
-                 content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user")
-  })
-  public Response updateProfile(@Context SecurityContext securityContext, @Valid UserProfileRequest request) {
-    String username = securityContext.getUserPrincipal().getName();
-    log.info("Requested for update profile");
-    // The target user is always the authenticated one; username from the request body is ignored.
-    UserProfileRequest ownRequest = new UserProfileRequest(
-      username, request.name(), request.surname(), request.password(), request.email()
-    );
-    UserResponse result = executor.run(UpdateProfileCommand.class, ownRequest);
-    log.info("Successfully updated profile with status '{}'", Response.Status.ACCEPTED);
-    // Re-issue the token so a changed role takes effect immediately instead of staying stale until expiry
-    String refreshedToken = jwtService.generateToken(result);
-    return Response.status(Response.Status.ACCEPTED).entity(result)
-      .header(
-        HttpHeaders.SET_COOKIE,
-        ConfigConstants.COOKIE_STRING_AFTER_LOGIN.formatted(ConfigConstants.AUTH_TOKEN, refreshedToken)
-      )
-      .build();
-  }
-
-  @GET
-  @Authenticated
-  @Path("/me")
+  @Consumes(MediaType.WILDCARD)
   @Operation(
-    summary = "Current user",
-    description = "Returns the authenticated user from the database. If the stored role differs from the role in the token, "
-      + "a fresh token cookie is issued so role changes take effect without logging in again"
-  )
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Current user",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "401", description = "Not authenticated")
-  })
-  public Response me(@Context SecurityContext securityContext) {
-    String username = securityContext.getUserPrincipal().getName();
-    UserResponse result = executor.run(CurrentUserCommand.class, username);
-
-    Response.ResponseBuilder response = Response.ok(result);
-    if (result.role() != jwtService.getRole()) {
-      log.info("Role changed since the token was issued, refreshing token");
-      response.header(
-        HttpHeaders.SET_COOKIE,
-        ConfigConstants.COOKIE_STRING_AFTER_LOGIN.formatted(ConfigConstants.AUTH_TOKEN, jwtService.generateToken(result))
-      );
-    }
-    return response.build();
+      summary = "User logout",
+      description = "Revokes the token and clears the auth_token cookie")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "Token revoked, cookie cleared"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+      })
+  public Response logout(@Context SecurityContext securityContext) {
+    log.info("Requested to logout");
+    executor.run(LogoutCommand.class, (JsonWebToken) securityContext.getUserPrincipal());
+    return Response.noContent().cookie(authCookie("", 0)).build();
   }
 
   @GET
-  @RolesAllowed("PRODUCT_OWNER")
-  @Operation(summary = "List users", description = "Lists all users with their roles. Product owners only")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "All users",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = AvailableUserResponse.class))),
-    @APIResponse(responseCode = "401", description = "Unauthorized user"),
-    @APIResponse(responseCode = "403", description = "Only product owners can list users")
-  })
-  public Response listUsers() {
-    return Response.ok(executor.run(ListUsersCommand.class, null)).build();
+  @Authenticated
+  @Operation(
+      summary = "List users",
+      description = "Managers get all users, other roles get only themselves")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "200", description = "Visible users"),
+        @APIResponse(responseCode = "401", description = "Not logged in or token expired")
+      })
+  public List<UserResponse> listUsers(@Context SecurityContext securityContext) {
+    log.info("Requested to get available users");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    return executor.run(
+        ListUsersCommand.class,
+        new ListUsersCommand.Input(jwt.getName(), TokenService.roleOf(jwt)));
   }
 
-  @PUT
-  @RolesAllowed("PRODUCT_OWNER")
-  @Path("/{username}/role")
-  @Operation(summary = "Assign user role", description = "Changes the role of another user. Product owners only")
-  @APIResponses(value = {
-    @APIResponse(responseCode = "200", description = "Role assigned",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponse.class))),
-    @APIResponse(responseCode = "400", description = "Incorrect role",
-      content = @Content(mediaType = "application/json", schema = @Schema(implementation = ExceptionResponse.class))),
-    @APIResponse(responseCode = "403", description = "Not a product owner, or attempt to change own role"),
-    @APIResponse(responseCode = "404", description = "User not found")
-  })
-  public Response assignRole(@Context SecurityContext securityContext,
-                             @PathParam("username") String username,
-                             @Valid UserRoleRequest request) {
-    String actor = securityContext.getUserPrincipal().getName();
-    log.info("Requested to change role to '{}'", request.role());
-    UserResponse result = executor.run(AssignRoleCommand.class, new AssignRoleCommand.Input(actor, username, request.role()));
-    return Response.ok(result).build();
+  @PATCH
+  @Authenticated
+  @Path("/{username}")
+  @Operation(
+      summary = "Update user",
+      description =
+          "Managers update any user and roles, other roles only their own email, name and surname")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "User updated"),
+        @APIResponse(responseCode = "400", description = "Incorrect data"),
+        @APIResponse(responseCode = "403", description = "No access to this user or role"),
+        @APIResponse(responseCode = "404", description = "User not found")
+      })
+  public Response updateUser(
+      @Context SecurityContext securityContext,
+      @PathParam("username") String username,
+      @Valid @NotNull(message = "Request body is required") UserUpdateRequest request) {
+    log.info("Requested to update user");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    executor.run(
+        UpdateUserCommand.class,
+        new UpdateUserCommand.Input(jwt.getName(), TokenService.roleOf(jwt), username, request));
+    return Response.noContent().build();
+  }
+
+  @DELETE
+  @Authenticated
+  @Path("/{username}")
+  @Operation(summary = "Delete user", description = "Managers delete any other user")
+  @APIResponses(
+      value = {
+        @APIResponse(responseCode = "204", description = "User deleted"),
+        @APIResponse(responseCode = "403", description = "Not a manager or deleting yourself"),
+        @APIResponse(responseCode = "404", description = "User not found"),
+        @APIResponse(responseCode = "409", description = "User has related tasks")
+      })
+  public Response deleteUser(
+      @Context SecurityContext securityContext, @PathParam("username") String username) {
+    log.info("Requested to delete user");
+    var jwt = (JsonWebToken) securityContext.getUserPrincipal();
+    executor.run(
+        DeleteUserCommand.class,
+        new DeleteUserCommand.Input(jwt.getName(), TokenService.roleOf(jwt), username));
+    return Response.noContent().build();
+  }
+
+  private NewCookie authCookie(String value, int maxAge) {
+    return new NewCookie.Builder("auth_token")
+        .value(value)
+        .path("/")
+        .httpOnly(true)
+        .secure(cookieSecure)
+        .sameSite(NewCookie.SameSite.STRICT)
+        .maxAge(maxAge)
+        .build();
   }
 }

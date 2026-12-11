@@ -7,8 +7,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class ServiceCommandExecutor {
 
-  @Inject
-  Instance<ServiceCommand<?, ?>> commands;
+  @Inject Instance<ServiceCommand<?, ?>> commands;
 
   public <I, O> O run(Class<? extends ServiceCommand<I, O>> commandClass, I input) {
     ServiceCommand<I, O> command = commands.select(commandClass).get();

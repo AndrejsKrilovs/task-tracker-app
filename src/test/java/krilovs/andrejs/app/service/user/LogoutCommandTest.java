@@ -1,7 +1,9 @@
 package krilovs.andrejs.app.service.user;
 
+import java.time.Instant;
+import krilovs.andrejs.app.repository.RevokedTokenRepository;
 import krilovs.andrejs.app.repository.UserRepository;
-import org.junit.jupiter.api.Assertions;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,25 +13,22 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class LogoutCommandTest {
-  @InjectMocks
-  LogoutCommand logoutCommand;
+  @InjectMocks LogoutCommand logoutCommand;
 
-  @Mock
-  UserRepository userRepository;
+  @Mock RevokedTokenRepository revokedTokenRepository;
 
-  @Test
-  void shouldLogoutActiveUser() {
-    Mockito.when(userRepository.updateUserLastVisitForUser(Mockito.anyString())).thenReturn(1);
-    Assertions.assertNull(logoutCommand.execute("test_user"));
-  }
+  @Mock UserRepository userRepository;
+
+  @Mock JsonWebToken jwt;
 
   @Test
-  void shouldNotLogoutInactiveUser() {
-    Mockito.when(userRepository.updateUserLastVisitForUser(Mockito.anyString())).thenReturn(0);
-    UserUnauthorizedException exception = Assertions.assertThrows(
-      UserUnauthorizedException.class, () -> logoutCommand.execute("test_user")
-    );
+  void shouldRevokeTokenUntilItsExpirationAndTouchUser() {
+    Mockito.when(jwt.getName()).thenReturn("username");
+    Mockito.when(jwt.getTokenID()).thenReturn("jti-1");
+    Mockito.when(jwt.getExpirationTime()).thenReturn(1000L);
 
-    Assertions.assertTrue(exception.getMessage().contains("is not active"));
+    logoutCommand.execute(jwt);
+    Mockito.verify(revokedTokenRepository).revoke("jti-1", Instant.ofEpochSecond(1000L));
+    Mockito.verify(userRepository).touchUpdatedAt("username");
   }
 }

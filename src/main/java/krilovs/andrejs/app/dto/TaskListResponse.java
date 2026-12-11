@@ -1,23 +1,11 @@
 package krilovs.andrejs.app.dto;
 
+import java.util.List;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-import java.util.List;
-
-@Schema(description = "Represents list of tasks that was selected by user")
+@Schema(description = "Page of tasks in a status")
 public record TaskListResponse(
-  @Schema(
-    title = "List of tasks",
-    defaultValue = "[]",
-    description = "Task lists whose are selected"
-  )
-  List<TaskResponse> tasks,
-
-  @Schema(
-    title = "Total elements count",
-    defaultValue = "0",
-    description = "Total elements count for tasks with current status"
-  )
-  Long tasksCount
-) {
-}
+    @Schema(readOnly = true, description = "Tasks of the requested page, newest first")
+        List<TaskResponse> tasks,
+    @Schema(readOnly = true, description = "Total number of tasks in the status")
+        long tasksCount) {}

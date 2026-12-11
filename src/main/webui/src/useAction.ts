@@ -1,18 +1,14 @@
 import { isAxiosError } from 'axios'
 import { ref } from 'vue'
-import type { FieldErrors } from '@/assets/types'
-
-interface ErrorBody {
-  message?: string | Record<string, string>
-}
+import type { ExceptionResponse, FieldErrors } from '@/types'
 
 /**
  * Любую ошибку приводит к виду {"поле": "сообщение"}.
  * Ошибки без поля (409, недоступный сервер) лежат под ключом "error".
- * Бэкенд отдаёт валидацию как {"message": {"createTask.request.title": "..."}}, поле - последний сегмент пути.
+ * Бэкенд отдаёт валидацию как {"message": {"registerUser.request.username": "..."}}, поле - последний сегмент пути.
  */
 export const errorsOf = (e: unknown): FieldErrors => {
-  if (!isAxiosError<ErrorBody>(e) || !e.response) {
+  if (!isAxiosError<ExceptionResponse>(e) || !e.response) {
     return { error: 'Server is unavailable. Please try again later' }
   }
 
@@ -27,7 +23,7 @@ export const errorsOf = (e: unknown): FieldErrors => {
 
 /**
  * Общий сценарий отправки формы: busy на время запроса и ошибки сервера по полям.
- * run сама ловит ошибки, поэтому вызывающему код не нужен try/catch.
+ * run сама ловит ошибки, поэтому вызывающему коду не нужен try/catch.
  */
 export const useAction = () => {
   const busy = ref(false)

@@ -61,9 +61,10 @@ same variables. The tokens carry `upn`, `groups` (role), `given_name`, `family_n
 
 ### 👥 Roles
 
-Nobody picks a role at registration: new users get `UNKNOWN` and have no access to tasks. A `PRODUCT_OWNER` assigns
-roles (`GET /users`, `PUT /users/{username}/role`) and cannot change their own. To create the first product owner set
-`BOOTSTRAP_PRODUCT_OWNER=<username>` and register that username.
+Nobody picks a role at registration: new users have no role and no access to tasks. Product owners, business analysts
+and scrum masters manage users (`GET /users`, `PATCH /users/{username}`, `DELETE /users/{username}`). The first product
+owner is created at startup from `BOOTSTRAP_PRODUCT_OWNER` and `BOOTSTRAP_PRODUCT_OWNER_PASSWORD` (skipped if either is
+empty or the user already exists).
 
 ### 🧪 Tests
 

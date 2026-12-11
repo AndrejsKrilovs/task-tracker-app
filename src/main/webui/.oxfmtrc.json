@@ -4,5 +4,5 @@
   "singleQuote": true,
   "printWidth": 120,
   "trailingComma": "none",
-  "ignorePatterns": ["dist", "node_modules", "package-lock.json"]
+  "ignorePatterns": ["dist/**", "node_modules/**", "package-lock.json"]
 }

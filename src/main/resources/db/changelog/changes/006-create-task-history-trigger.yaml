@@ -1,0 +1,43 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-task-history-trigger
+      author: Andrejs Krilovs
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE OR REPLACE FUNCTION ${schema}.fn_task_history() RETURNS trigger AS $$
+              BEGIN
+                IF TG_OP = 'INSERT' THEN
+                  INSERT INTO ${schema}.task_history_table (
+                    tht_task_id, tht_changed_by, tht_title_to, tht_description_to,
+                    tht_status_to, tht_assigned_to_to, tht_created_at, tht_updated_at)
+                  VALUES (
+                    NEW.tt_id, NEW.tt_created_by, NEW.tt_title, NEW.tt_description,
+                    NEW.tt_status, NEW.tt_assigned_to, now(), now());
+                ELSIF (OLD.tt_title, OLD.tt_description, OLD.tt_status, OLD.tt_assigned_to)
+                    IS DISTINCT FROM (NEW.tt_title, NEW.tt_description, NEW.tt_status, NEW.tt_assigned_to) THEN
+                  INSERT INTO ${schema}.task_history_table (
+                    tht_task_id, tht_changed_by,
+                    tht_title_from, tht_title_to, tht_description_from, tht_description_to,
+                    tht_status_from, tht_status_to, tht_assigned_to_from, tht_assigned_to_to,
+                    tht_created_at, tht_updated_at)
+                  VALUES (
+                    NEW.tt_id, COALESCE(NEW.tt_updated_by, NEW.tt_created_by),
+                    OLD.tt_title, NEW.tt_title, OLD.tt_description, NEW.tt_description,
+                    OLD.tt_status, NEW.tt_status, OLD.tt_assigned_to, NEW.tt_assigned_to,
+                    now(), now());
+                END IF;
+                RETURN NEW;
+              END;
+              $$ LANGUAGE plpgsql
+        - sql:
+            sql: >
+              CREATE TRIGGER trg_task_history
+              AFTER INSERT OR UPDATE ON ${schema}.task_table
+              FOR EACH ROW EXECUTE FUNCTION ${schema}.fn_task_history()
+      rollback:
+        - sql:
+            sql: DROP TRIGGER IF EXISTS trg_task_history ON ${schema}.task_table
+        - sql:
+            sql: DROP FUNCTION IF EXISTS ${schema}.fn_task_history()

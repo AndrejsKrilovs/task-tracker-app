@@ -7,36 +7,33 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import java.util.Map;
 import krilovs.andrejs.app.controller.UserFacade;
 import krilovs.andrejs.app.dto.UserLoginRequest;
-import krilovs.andrejs.app.dto.UserRegistrationRequest;
-import krilovs.andrejs.app.entity.UserRole;
+import krilovs.andrejs.app.service.PasswordService;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
-
 @QuarkusTest
 @TestHTTPEndpoint(UserFacade.class)
 class UserLoginTest {
-  @Inject
-  EntityManager entityManager;
+  @Inject EntityManager entityManager;
+
+  @Inject PasswordService passwordService;
 
   @BeforeEach
   @Transactional
   void setUp() {
     entityManager.createNativeStatement("delete from test.user_table").execute();
-    var user = new UserRegistrationRequest(
-      "username", "hashedPwd", null);
-
-    RestAssured.given()
-      .contentType(ContentType.JSON)
-      .body(user)
-      .post("/register")
-      .then()
-      .statusCode(201);
+    var sql =
+        """
+        insert into test.user_table (ut_username, ut_password, ut_created_at, ut_updated_at)
+        values ('username', '%s', now(), now())
+        """
+            .formatted(passwordService.hashPassword("password"));
+    entityManager.createNativeStatement(sql).execute();
   }
 
   @AfterEach
@@ -46,58 +43,54 @@ class UserLoginTest {
   }
 
   @Test
-  void shouldLoginAndReturnOkAndCookie() {
-    var loginRequest = new UserLoginRequest("username", "hashedPwd");
+  void shouldLoginAndSetAuthCookie() {
+    var request = new UserLoginRequest("username", "password");
 
     RestAssured.given()
-      .contentType(ContentType.JSON)
-      .body(loginRequest)
-      .when()
-      .post("/login")
-      .then()
-      .statusCode(200)
-      .header("Set-Cookie", Matchers.containsString("auth_token"))
-      .body("username", Matchers.equalTo("username"))
-      .body("role", Matchers.equalTo("PRODUCT_OWNER"));
+        .contentType(ContentType.JSON)
+        .body(request)
+        .when()
+        .post("/login")
+        .then()
+        .statusCode(204)
+        .cookie("auth_token", Matchers.notNullValue())
+        .header("Set-Cookie", Matchers.containsString("HttpOnly"))
+        .header("Set-Cookie", Matchers.containsString("SameSite=Strict"));
   }
 
   @Test
-  void shouldNotLoginAndReturnUnauthorized() {
-    var loginRequest = new UserLoginRequest("test-user", "some-pwd");
+  void shouldReturnBadRequestWhenCredentialsAreMissing() {
+    var request = new UserLoginRequest(null, null);
+
+    var errorMap =
+        Map.of(
+            "authenticateUser.request.username", "Username is required",
+            "authenticateUser.request.password", "Password is required");
 
     RestAssured.given()
-      .contentType(ContentType.JSON)
-      .body(loginRequest)
-      .post("/login")
-      .then()
-      .statusCode(401)
-      .body("status", Matchers.equalTo("UNAUTHORIZED"))
-      .body("timestamp", Matchers.notNullValue())
-      .body("path", Matchers.equalTo("/api/v1/task-tracker/users/login"))
-      .body("message", Matchers.equalTo("User not exist. Please check credentials"));
+        .contentType(ContentType.JSON)
+        .body(request)
+        .when()
+        .post("/login")
+        .then()
+        .statusCode(400)
+        .body("status", Matchers.equalTo("Bad Request"))
+        .body("path", Matchers.equalTo("/api/v1/task-tracker/users/login"))
+        .body("message", Matchers.is(errorMap));
   }
 
   @Test
-  void shouldNotLoginAndReturnBadRequest() {
-    var request = new UserLoginRequest(
-      null, null
-    );
-
-    Map<String, String> errorMap = Map.of(
-      "login.request.username", "Username is required",
-      "login.request.password", "Password is required"
-    );
+  void shouldReturnUnauthorizedForWrongPassword() {
+    var request = new UserLoginRequest("username", "wrong-pass");
 
     RestAssured.given()
-      .contentType(ContentType.JSON)
-      .body(request)
-      .when()
-      .post("/login")
-      .then()
-      .statusCode(400)
-      .body("status", Matchers.equalTo("BAD_REQUEST"))
-      .body("timestamp", Matchers.notNullValue())
-      .body("path", Matchers.equalTo("/api/v1/task-tracker/users/login"))
-      .body("message", Matchers.is(errorMap));
+        .contentType(ContentType.JSON)
+        .body(request)
+        .when()
+        .post("/login")
+        .then()
+        .statusCode(401)
+        .body("status", Matchers.equalTo("Unauthorized"))
+        .body("message", Matchers.equalTo("Incorrect credentials"));
   }
 }
